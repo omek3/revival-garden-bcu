@@ -26,10 +26,13 @@
 }
 .mode-emblem{position:relative;display:grid;place-items:center;width:24px;height:23px;padding-inline-end:4px}
 .mode-emblem img{position:absolute;right:-2px;bottom:-1px;width:12px;height:12px;object-fit:contain}
-.tier-emblem{display:grid;place-items:center;width:23px;height:22px;border-radius:3px;color:#28251f}
-.tier-emblem:is(.grade-S,.grade-A){color:white}
-.tier-emblem:is(.grade-D,.grade-x){background:#e1ded4}
-.tier-emblem .ico{width:16px;height:16px;stroke-width:2}
+.tier-emblem{display:grid;place-items:center;width:24px;height:22px;color:var(--wine)}
+.tier-emblem .ico{width:22px;height:22px}
+.grade.rank-grade{gap:3px;min-width:40px;padding-inline:5px}
+.rank-grade .ico{width:16px;height:16px}
+.rank-grade.grade-x .ico{display:none}
+.filter-art.gear-rarity{width:27px;height:18px;max-width:none}
+.filter-art.upgrade-stone{width:24px;height:24px}
 .especial-picker .ico,.farm-floor-label .ico,.filterswitch .ico{margin-inline-end:7px;color:var(--wine)}
 :root{--menu-hover:#efe9dc;--menu-selected:#e9d7ba;--menu-focus:#753438}
 [data-theme=dark]{--menu-hover:#393631;--menu-selected:#493a2c;--menu-focus:#edc68b}
