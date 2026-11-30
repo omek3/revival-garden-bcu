@@ -189,7 +189,7 @@ function cartas(m,r,b,cid){
         }),actual.id);
         body='<div class="card-comparison"><aside><small>Carta BiS provisional · Primera semana</small><h3>'+esc(primera.nombre)+'</h3>'+selector+'</aside><div id="card-choice">'+detalleCartaBuild(b,m,r,actual)+'</div></div>';
     }else if(m.ficha)body=m.ficha.cartas.map(c=>grimorioPropio(c,m,r)).join('');
-    return '<section id="bloque-cartas" class="combat-section">'+sectionTitle('Cartas y efectos')+body+'<p>'+shared+'</p></section>';
+    return '<section id="bloque-cartas" class="combat-section">'+sectionTitle('Cartas y efectos')+body+'<details><summary>Qué conservar antes de canjear cartas SSR</summary><p>En una carta de mago, comprueba por separado la clase que necesita la pasiva y la variante que recibe la mejora de habilidad. La carta puede servirle a otro miembro de tu equipo aunque solo su titular mejore la habilidad. '+source('https://www.hideoutgacha.com/games/black-clover-m/beginner-guide','Requisitos de las cartas')+'</p><p>La tienda acepta 2 cartas SSR por un selector de carta SSR, o 3 por una página de mejora SSR. Solo admite cartas desbloqueadas y sin equipar. Antes del canje, comprueba el contenido del selector y bloquea las cartas que quieras conservar. '+source('https://www.hideoutgacha.com/games/black-clover-m/shop-guide','Tienda de cartas SSR')+'</p></details><p>'+shared+'</p></section>';
 }
 function pestanasPerfil(paneles,actual){
     const tabs=paneles.map(([id,label])=>'<a role="tab" id="tab-'+id+'" aria-controls="vista-'+id+'" aria-selected="'+(id===actual)+'" tabindex="'+(id===actual?'0':'-1')+'" href="'+esc(withQuery({vista:id}))+'">'+esc(label)+'</a>');

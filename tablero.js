@@ -71,6 +71,7 @@ function equipoBuild(b,grado='R',nivel=0){
         '<p class="prior"><b>Substats por prioridad</b>'+esc(stats(b.substats))+'</p>'+controlesEquipo(b,grado,nivel)+
         '<div class="piece-head"><span>Pieza y posición</span><span>Main stat</span><span>Primer piso</span></div><ol class="parts">'+filas+'</ol>'+
         button(rutaPersonaje(b,new URLSearchParams(b.enfoque?{enfoque:b.enfoque}:{})),'Dónde farmear esta build','textlink')+
+        '<details class="gear-upgrade-help"><summary>Cuándo invertir en esta pieza</summary><p><strong>Para activar el set,</strong> cuenta las piezas equipadas. El bono de 2 o 4 piezas se mantiene en todas las rarezas del mismo set. Al principio puedes completar el bono con una pieza de menor rareza.</p><p><strong>Para mejorar las stats,</strong> comprueba primero la principal. A +4, +8 y +12 se abre una substat más. Las piezas R, SR y SSR llegan a +4, las UR a +8 y las LR a +12. Solo una LR con sus cuatro substats desbloqueadas permite cambiarlas con piedras.</p><p>Los accesorios van aparte y requieren que el mago haya alcanzado LR. '+source('https://www.hideoutgacha.com/games/black-clover-m/gear-guide','Mejoras, substats y accesorios')+'</p></details>'+
         '<p class="gear-sources">'+source('https://www.hideoutgacha.com/games/black-clover-m/gear-guide','Bonos de set')+' · '+source('https://www.hideoutgacha.com/games/black-clover-m/build-planner','Valores de equipo')+'</p></div></div>';
 }
 
