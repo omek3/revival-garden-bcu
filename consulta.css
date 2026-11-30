@@ -1,4 +1,15 @@
 /* Plantel y fichas de combate */
+.combo-icon{display:inline-block;vertical-align:middle;width:28px;height:28px;object-fit:contain;margin-inline-end:.45em}
+.combo-icon[src$="/combinado.webp"]{background:#29251e;border-radius:3px}
+.catalogue .consejo-personal{margin:.45em 0 0;font-size:.92em}
+.guia-pareja summary .combo-icon,.catalogue .combo-icon{width:25px;height:25px}
+.skill-menu small .combo-icon,.current-symbol .combo-icon,.option-symbol .combo-icon{width:20px;height:20px}
+.current-symbol .combo-icon,.option-symbol .combo-icon{margin:0}
+.turno-clave{margin:14px 0 19px;border-inline-start:3px solid var(--wine);padding:2px 0 2px 14px;max-width:65ch}
+.turno-clave>strong,.consejo-personal b{color:var(--wine)}
+.turno-clave p{margin:4px 0 7px}
+.pareja-alineada{line-height:1.8;margin-block:4px 8px}
+.pareja-alineada .combo-icon{background:var(--surface);border:1px solid var(--line)}
 .set-icon{display:inline-block;width:1.45em;height:1.45em;object-fit:contain;vertical-align:-.38em;margin-inline-end:.36em}
 .option-symbol .set-icon,.current-symbol .set-icon{width:24px;height:24px;margin:0}
 .swap-slot>summary{padding-block:10px;min-height:44px;line-height:1.45}

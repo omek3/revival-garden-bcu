@@ -17,9 +17,26 @@ function parejaDeAccion(accion){
     const ancla=accion?.nombre.match(/\]\(#(m-[\w-]+)\)$/)?.[1];
     return ancla && members.find(m=>m.kit_catalogo?.endsWith('#'+ancla));
 }
+function iconoPareja(src){
+    return '<img class="combo-icon" src="'+esc(src)+'" width="32" height="32" alt="">';
+}
+function iconoAccion(a){
+    if(a?.tipo==='Combinado')return iconoPareja('assets/parejas/combinado.webp');
+    if(a?.tipo!=='Ataque conjunto')return '';
+    const slug=a.nombre.match(/\]\(#m-([\w-]+)\)$/)?.[1];
+    if(!slug)return '';
+    return iconoPareja(parejaDeAccion(a)?.retrato||'assets/parejas/'+slug+'.webp');
+}
+function consejoEquipo(modo){
+    const consejo=tacticasPareja[modo];
+    const iniciador=consejo.id && mage.get(consejo.id);
+    const habilidad=iniciador?.ficha.acciones.find(a=>a.tipo===consejo.tipo);
+    return '<aside class="turno-clave"><strong>Cuándo usar el combinado</strong><p>'+esc(consejo.texto)+'</p>'+
+        (habilidad?enlaceAccion(iniciador,modo,habilidad.tipo,'Ver habilidad de '+iniciador.nombre):'')+'</aside>';
+}
 function reglasPareja(){
     return '<p>Coloca juntos a los magos de las plazas 1 y 2, o 3 y 4. El icono dorado indica un combinado normal. El multicolor identifica un ataque conjunto exclusivo de esas variantes.</p>'+
-        '<p>Solo quien inicia el ataque gasta 6 SP. Ambos entran en recarga. El compañero debe estar vivo y libre de perjuicios para participar.</p>'+source(reglasCombate,'Reglas de los ataques combinados');
+        '<p>El mago empieza con 8 SP. Si inicia el combinado con la barra llena, gasta 6 y le quedan 2. Su especial cuesta 8. El compañero conserva sus SP y su especial, aunque ambos entran en recarga para otro combinado. El compañero debe estar vivo y libre de perjuicios.</p>'+source(reglasCombate,'Reglas de los ataques combinados');
 }
 function enlaceAccion(m,modo,tipo,texto){
     const accion=tipo==='Ataque conjunto'?'unido':'combinado';
@@ -31,9 +48,12 @@ function guiaPareja(m,modo){
     const unido=acciones.find(a=>a.tipo==='Ataque conjunto');
     const pareja=parejaDeAccion(unido);
     const nombrePareja=pareja?pareja.nombre+' · '+variant(pareja):unido?.nombre.split('[')[1]?.split(']')[0];
-    return '<details class="guia-pareja"><summary>Ataques combinados'+(nombrePareja?' · '+esc(nombrePareja):' y posición del compañero')+'</summary>'+
+    const fuenteSP={Atacante:'18 % al atacar o derrotar a un enemigo',Defensor:'25 % al recibir un ataque',Sanador:'20 % al curar o conceder una barrera',Apoyo:'20 % al aplicar un beneficio',Debilitador:'30 % al aplicar un perjuicio al enemigo'};
+    const sp=fuenteSP[m.rol];
+    return '<details class="guia-pareja"><summary>'+(iconoAccion(unido||normal)||iconoPareja('assets/parejas/combinado.webp'))+'Ataques combinados'+(nombrePareja?' · '+esc(nombrePareja):' y posición del compañero')+'</summary>'+
         (normal?'<p>'+enlaceAccion(m,modo,normal.tipo,'Ver combinado normal')+'</p>':'<p>Efecto del combinado de esta variante · Sin verificar.</p>')+
-        (unido?'<p>'+enlaceAccion(m,modo,unido.tipo,'Ver ataque conjunto con '+nombrePareja)+'</p>':'')+reglasPareja()+'</details>';
+        (unido?'<p>'+enlaceAccion(m,modo,unido.tipo,'Ver ataque conjunto con '+nombrePareja)+'</p>':'')+reglasPareja()+
+        (sp?'<p><b>Recuperar SP</b> · Este mago gana 1 SP al empezar su turno. Su clase tiene además una probabilidad de ganar 1 SP: '+esc(sp)+'. '+source('https://www.hideoutgacha.com/games/black-clover-m/classes-and-attributes','SP por clase')+'</p>':'')+'</details>';
 }
 function combinadosEquipo(t,modo){
     const titulares=t.titulares.map(x=>mage.get(x.id));
@@ -43,7 +63,7 @@ function combinadosEquipo(t,modo){
         const unido=acciones.find(a=>a.tipo==='Ataque conjunto' && parejaDeAccion(a)?.id===otro.id);
         const a=unido||acciones.find(a=>a.tipo==='Combinado');
         const etiqueta=m.nombre+' · '+variant(m);
-        return '<li><strong>'+(a?enlaceAccion(m,modo,a.tipo,etiqueta):esc(etiqueta))+'</strong><small>'+
+        return '<li><strong>Inicia '+(a?enlaceAccion(m,modo,a.tipo,etiqueta):esc(etiqueta))+'</strong><small>'+
             (unido?'Ataque conjunto':'Combinado normal')+'</small><p>'+(a?inline(conNivel(a.efecto,1)):'Efecto de esta variante · Sin verificar.')+'</p></li>';
     }
     const ajustes=[];
@@ -54,10 +74,11 @@ function combinadosEquipo(t,modo){
         if(j<0||Math.floor(i/2)===Math.floor(j/2)||ajustes.some(x=>x.ids.includes(m.id)&&x.ids.includes(pareja.id)))continue;
         ajustes.push({ids:[m.id,pareja.id],texto:'Coloca juntos a '+enlaceAccion(m,modo,unido.tipo,m.nombre+' · '+variant(m))+' y '+esc(pareja.nombre+' · '+variant(pareja))+' para activar su ataque conjunto.'});
     }
-    return '<details class="guia-pareja"><summary>Ataques combinados del equipo</summary>'+
+    return '<details class="guia-pareja"><summary>'+iconoPareja('assets/parejas/combinado.webp')+'Ataques combinados del equipo</summary>'+
+        (tacticasPareja[modo].portada?'':consejoEquipo(modo))+
         ajustes.map(x=>'<p><strong>Si cambias el orden</strong> · '+x.texto+'</p>').join('')+
         '<p>Con el orden de titulares que ves arriba, el efecto a nivel 1 depende de quién inicia el ataque.</p>'+
-        pares.map(([a,b],i)=>'<h3>Plazas '+(i?'3 y 4':'1 y 2')+'</h3><ul class="pareja-turnos">'+turno(a,b)+turno(b,a)+'</ul>').join('')+reglasPareja()+'</details>';
+        pares.map(([a,b],i)=>'<h3>Plazas '+(i?'3 y 4':'1 y 2')+'</h3><p class="pareja-alineada">'+iconoPareja(a.retrato)+esc(a.nombre)+' + '+iconoPareja(b.retrato)+esc(b.nombre)+'</p><ul class="pareja-turnos">'+turno(a,b)+turno(b,a)+'</ul>').join('')+reglasPareja()+'</details>';
 }
 function sustitutosEquipo(t,modo){
     return t.titulares.map((plaza,i)=>{
@@ -77,12 +98,15 @@ function tituloAccion(a,modo){
     const match=partner.match(/^(.+)\]\(#(m-[\w-]+)\)$/);
     if(!match)return inline(a.nombre);
     const companion=members.find(m=>m.kit_catalogo?.endsWith('#'+match[2]));
-    return esc(title)+'<small>Con '+(companion?'<a href="'+charLink(companion.id,modo)+'">'+esc(match[1])+'</a>':esc(match[1]))+'</small>';
+    const href=companion?charLink(companion.id,modo)+'&amp;vista=kit':'catalogo.html#'+esc(match[2]);
+    return esc(title)+'<small>Con <a href="'+href+'">'+esc(companion?companion.nombre+' · '+variant(companion):match[1])+'</a></small>';
 }
 function detalleAccion(m,modo,nivel,indice) {
     const a=m.ficha.acciones[indice];
     const cuerpo=conNivel(a.efecto,nivel);
-    return '<article class="skill"><div class="skillhead"><span class="slot">'+esc(a.tipo)+'</span><h3>'+tituloAccion(a,modo)+'</h3></div><p class="scope">'+esc(a.objetivo)+'</p><p data-efectos>'+inline(cuerpo)+'</p>'+
+    const consejo=a.tipo==='Combinado'?usoCombinado[m.id]:a.tipo==='Ataque conjunto'?usoConjunto[m.id]:'';
+    return '<article class="skill"><div class="skillhead"><span class="slot">'+iconoAccion(a)+esc(a.tipo)+'</span><h3>'+tituloAccion(a,modo)+'</h3></div><p class="scope">'+esc(a.objetivo)+'</p><p data-efectos>'+inline(cuerpo)+'</p>'+
+        (consejo?'<p class="consejo-personal"><b>Cuándo usarlo</b> · '+esc(consejo)+'</p>':'')+
         (a.escala?'<p class="scaling"><b>Escalado · Nv. '+nivel+'</b> '+esc(conNivel(a.escala[1],nivel))+' · '+a.escala[0]+' '+(a.escala[0]==='1'?'impacto':'impactos')+'</p>':'')+
         glosarioCombate(cuerpo)+'</article>';
 }
@@ -90,7 +114,9 @@ function elegirAccion(indice){
     const {parts,q}=splitRoute();
     const bloque=document.getElementById('acciones');
     for(const item of root.querySelectorAll('[data-accion]'))item.setAttribute('aria-pressed',String(item.dataset.accion===indice));
-    root.querySelector('[name=accion-kit]').value=indice;
+    const selector=root.querySelector('[name=accion-kit]');
+    selector.value=indice;
+    selector.parentElement.querySelector('.current-symbol').innerHTML=filterSymbol('accion-kit',indice);
     bloque.innerHTML=detalleAccion(mage.get(parts[1]),q.get('modo')||baseMode,Number(root.querySelector('[name=nivel-kit]').value),indice);
     const tipo=mage.get(parts[1]).ficha.acciones[indice].tipo;
     const accion=tipo==='Combinado'?'combinado':tipo==='Ataque conjunto'?'unido':null;
@@ -103,7 +129,7 @@ function habilidades(m,r){
     const opciones=m.ficha.acciones.map((a,i)=>[String(i),a.tipo+' · '+a.nombre.split(' · [')[0]]);
     const tipo={combinado:'Combinado',unido:'Ataque conjunto'}[splitRoute().q.get('accion')];
     const inicial=Math.max(0,m.ficha.acciones.findIndex(a=>a.tipo===tipo));
-    const menu=m.ficha.acciones.map((a,i)=>'<button type="button" data-accion="'+i+'" aria-controls="acciones" aria-pressed="'+(i===inicial)+'"><small>'+esc(a.tipo)+'</small><span>'+esc(a.nombre.split(' · [')[0])+'</span></button>').join('');
+    const menu=m.ficha.acciones.map((a,i)=>'<button type="button" data-accion="'+i+'" aria-controls="acciones" aria-pressed="'+(i===inicial)+'"><small>'+iconoAccion(a)+esc(a.tipo)+'</small><span>'+esc(a.nombre.split(' · [')[0])+'</span></button>').join('');
     content='<div class="skill-desk"><div class="skill-menu" role="group" aria-label="Elegir habilidad">'+menu+'</div><div class="skill-reading"><div class="skill-level"><span>Sin carta propia</span>'+select('accion-kit','Habilidad sin carta',opciones,String(inicial))+controlNivel('nivel-kit',5)+'</div><div id="acciones">'+detalleAccion(m,r['Lámina'],1,inicial)+'</div></div></div>'+
     (m.ficha.nota?'<p class="versionnote">'+inline(m.ficha.nota)+'</p>':'')+
     (m.ficha.hitos.length?'<details><summary>Pasivas de mejora y trascendencia</summary><dl class="milestones">'+m.ficha.hitos.map(([h,via,desc])=>'<dt>'+esc(via)+' · '+esc(h)+'</dt><dd><span data-efectos>'+inline(desc)+'</span>'+glosarioCombate(desc)+'</dd>').join('')+'</dl></details>':'')+

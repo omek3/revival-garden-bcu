@@ -84,7 +84,7 @@ function guiaDePisos(id, q) {
         '<section><h3>Preparar el combate</h3><dl class="farm-stats"><div><dt>Atributo con ventaja</dt><dd>' +
         piso.ventaja + '</dd></div><div><dt>Poder de combate de referencia</dt><dd>' +
         piso.poder.toLocaleString('es-ES') + '</dd></div><div><dt>Aguante por intento</dt><dd>' + piso.coste +
-        ' <small>(coste base)</small></dd></div></dl><details><summary>Enemigos de las ' + oleadas.length +
+        ' <small>(coste base)</small></dd></div></dl><details><summary>Cómo aprovechar el atributo y el aguante</summary><p>Al atacar con ventaja ganas 1 SP. En un ataque en área basta con que uno de los enemigos alcanzados tenga desventaja. '+source('https://www.hideoutgacha.com/games/black-clover-m/classes-and-attributes','Ventaja de atributo')+'</p><p>En un piso ya superado, el multiplicador de hasta ×3 permite cobrar varias recompensas en un combate y consume el aguante correspondiente. Aprovecha los intentos diarios de botín mejorado en un piso que dé los sets que buscas. '+source('https://www.hideoutgacha.com/games/black-clover-m/gear-guide','Botín y multiplicadores')+'</p></details><details><summary>Enemigos de las ' + oleadas.length +
         ' oleadas</summary><ol class="farm-waves">' + oleadas.join('') + '</ol></details><div class="farm-links">' +
         button(modeLink('equipos', modo), 'Ver equipo y sustitutos') + button(modeLink('tiers', modo), 'Tier list de la mazmorra', 'textlink') +
         '</div></section></div></section>' + fuentes;
