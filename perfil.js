@@ -55,16 +55,13 @@ function guiaPareja(m,modo){
         (unido?'<p>'+enlaceAccion(m,modo,unido.tipo,'Ver ataque conjunto con '+nombrePareja)+'</p>':'')+reglasPareja()+
         (sp?'<p><b>Recuperar SP</b> · Este mago gana 1 SP al empezar su turno. Su clase tiene además una probabilidad de ganar 1 SP: '+esc(sp)+'. '+source('https://www.hideoutgacha.com/games/black-clover-m/classes-and-attributes','SP por clase')+'</p>':'')+'</details>';
 }
-function combinadosEquipo(t,modo){
-    const titulares=t.titulares.map(x=>mage.get(x.id));
+function combinadosEquipo(titulares,modo,personalizada){
     const pares=[titulares.slice(0,2),titulares.slice(2)];
     function turno(m,otro){
-        const acciones=m.ficha?.acciones||[];
-        const unido=acciones.find(a=>a.tipo==='Ataque conjunto' && parejaDeAccion(a)?.id===otro.id);
-        const a=unido||acciones.find(a=>a.tipo==='Combinado');
+        const a=accionPareja(m,otro);
         const etiqueta=m.nombre+' · '+variant(m);
         return '<li><strong>Inicia '+(a?enlaceAccion(m,modo,a.tipo,etiqueta):esc(etiqueta))+'</strong><small>'+
-            (unido?'Ataque conjunto':'Combinado normal')+'</small><p>'+(a?inline(conNivel(a.efecto,1)):'Efecto de esta variante · Sin verificar.')+'</p></li>';
+            (a?.tipo==='Ataque conjunto'?'Ataque conjunto':'Combinado normal')+'</small><p>'+(a?inline(conNivel(a.efecto,1)):'Efecto de esta variante · Sin verificar.')+'</p></li>';
     }
     const ajustes=[];
     for(const [i,m] of titulares.entries()){
@@ -75,21 +72,26 @@ function combinadosEquipo(t,modo){
         ajustes.push({ids:[m.id,pareja.id],texto:'Coloca juntos a '+enlaceAccion(m,modo,unido.tipo,m.nombre+' · '+variant(m))+' y '+esc(pareja.nombre+' · '+variant(pareja))+' para activar su ataque conjunto.'});
     }
     return '<details class="guia-pareja"><summary>'+iconoPareja('assets/parejas/combinado.webp')+'Ataques combinados del equipo</summary>'+
-        (tacticasPareja[modo].portada?'':consejoEquipo(modo))+
+        (personalizada||tacticasPareja[modo].portada?'':consejoEquipo(modo))+
         ajustes.map(x=>'<p><strong>Si cambias el orden</strong> · '+x.texto+'</p>').join('')+
         '<p>Con el orden de titulares que ves arriba, el efecto a nivel 1 depende de quién inicia el ataque.</p>'+
-        pares.map(([a,b],i)=>'<h3>Plazas '+(i?'3 y 4':'1 y 2')+'</h3><p class="pareja-alineada">'+iconoPareja(a.retrato)+esc(a.nombre)+' + '+iconoPareja(b.retrato)+esc(b.nombre)+'</p><ul class="pareja-turnos">'+turno(a,b)+turno(b,a)+'</ul>').join('')+reglasPareja()+'</details>';
+        pares.map(([a,b],i)=>'<h3 tabindex="-1" data-duo="'+i+'">Plazas '+(i?'3 y 4':'1 y 2')+'</h3><p class="pareja-alineada">'+iconoPareja(a.retrato)+esc(a.nombre)+' + '+iconoPareja(b.retrato)+esc(b.nombre)+'</p><ul class="pareja-turnos">'+turno(a,b)+turno(b,a)+'</ul>').join('')+reglasPareja()+'</details>';
 }
-function sustitutosEquipo(t,modo){
+function sustitutosEquipo(t,modo,ids,personalizada){
     return t.titulares.map((plaza,i)=>{
         const titular=mage.get(plaza.id);
         const opciones=t.cambios.filter(c=>c.sale===plaza.id);
         const filas=opciones.map(c=>{
             const m=mage.get(c.entra);
             const tipo=c.principal?'Relevo principal':m.rol===titular.rol?'Otra opción del mismo rol':'Cambio de estrategia';
-            return '<article class="team-swap">'+portraitLink(m,modo)+'<div><small>'+tipo+' · '+esc(m.rol)+'</small><p>'+esc(c.motivo)+'</p></div></article>';
+            const puesta=ids.indexOf(m.id);
+            const texto=puesta===i?'En esta plaza':puesta>=0?'En la plaza '+(puesta+1):'Alinear en plaza '+(i+1);
+            const motivo=personalizada?indicacionTurno(m,ids.map((id,j)=>j===i?m:mage.get(id)),modo):c.motivo;
+            return '<article class="team-swap">'+portraitLink(m,modo)+'<div><small>'+tipo+' · '+esc(m.rol)+'</small><p>'+esc(motivo)+'</p>'+
+                '<button type="button" class="alinear" data-alinear="'+m.id+'" data-indice="'+i+'"'+(puesta>=0?' disabled':'')+'>'+texto+'</button></div></article>';
         }).join('');
-        return '<details class="swap-slot"'+(i===0?' open':'')+'><summary><strong>'+esc(plaza.funcion)+'</strong><span>'+esc(titular.nombre)+' · '+esc(variant(titular))+'</span></summary>'+filas+'</details>';
+        const actual=mage.get(ids[i]);
+        return '<details class="swap-slot"'+(i===0?' open':'')+'><summary><strong>'+esc(ids[i]===titular.id?plaza.funcion:actual.rol)+' · Plaza '+(i+1)+'</strong><span>'+esc(actual.nombre)+' · '+esc(variant(actual))+'</span></summary>'+filas+'</details>';
     }).join('');
 }
 function tituloAccion(a,modo){

@@ -1,4 +1,22 @@
 /* Plantel y fichas de combate */
+.lineup article:has(.elegir-plaza){display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.elegir-plaza{display:grid;gap:4px;margin-top:auto;padding-top:12px;width:100%;font-size:.82rem;color:var(--dim)}
+.elegir-plaza select{max-width:100%;min-width:0;width:100%;min-height:44px;text-overflow:ellipsis}
+.alinear{min-height:44px;padding:5px 10px;color:var(--wine);border:1px solid var(--line);background:var(--surface);font:inherit;cursor:pointer}
+.alinear:disabled{color:var(--dim);cursor:default}
+.team-swap .alinear{margin-top:5px}
+.aviso-equipo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.fase-equipo{margin:14px 0}
+.fase-equipo h3{margin-block:0 5px}
+.fase-equipo p{margin:5px 0 10px;max-width:64ch}
+.fase-equipo p>strong{display:block}
+.elegir-plaza select{font-size:.94rem}
+.atajos-pareja{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.atajos-pareja button{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px;padding:8px 10px;background:var(--surface);color:var(--ink);border:1px solid var(--line);font:inherit;text-align:start;cursor:pointer}
+.atajos-pareja small{color:var(--dim)}
+.atajos-pareja b{margin-inline-start:auto;color:var(--wine);font-size:.88rem}
+.atajos-pareja .ico{width:14px;height:14px}
+@media(max-width:720px){.atajos-pareja{grid-template-columns:1fr;gap:4px}}
 .combo-icon{display:inline-block;vertical-align:middle;width:28px;height:28px;object-fit:contain;margin-inline-end:.45em}
 .combo-icon[src$="/combinado.webp"]{background:#29251e;border-radius:3px}
 .catalogue .consejo-personal{margin:.45em 0 0;font-size:.92em}

@@ -146,9 +146,24 @@ function tiers(mode,q){
     plates(mode.tier_png.map((path,i)=>zoom(path,mode.nombre+' · página '+(i+1)))) ;
 }
 function plates(items){return '<section class="plates">'+sectionTitle('Láminas originales')+'<div>'+items.join('')+'</div></section>'}
-function equipment(mode){
+function equipment(mode,q){
     const t=teams.find(x=>x.modo===mode.id);
-    return '<header class="pagetop"><h1>Equipos</h1>'+button(modeLink('tiers',mode.id),'Tier list del modo')+'</header><div class="singlefilter">'+chooseMode(mode.id)+'</div>'+sectionTitle(esc(mode.nombre),'<div class="headtools">'+kickerline('Base · 28 nov 2026')+share()+'</div>')+'<p class="intro">'+inline(t.objetivo)+'</p><div class="lineup">'+t.titulares.map(x=>{const m=mage.get(x.id);return '<article>'+portraitLink(m,mode.id)+role(m)+'<p>'+inline(x.motivo)+'</p></article>'}).join('')+'</div><div class="twocol"><section>'+sectionTitle('Cómo jugarlo')+'<p>'+inline(t.como_jugar)+'</p>'+(tacticasPareja[mode.id].portada?consejoEquipo(mode.id):'')+'<details><summary>'+esc(t.tipo_evidencia)+'</summary><p>'+inline(t.evidencia)+'</p>'+source(t.fuente_equipos,'Composiciones de referencia')+'</details>'+combinadosEquipo(t,mode.id)+'</section><section>'+sectionTitle('Sustitutos')+'<p>'+inline(t.ajuste)+'</p>'+sustitutosEquipo(t,mode.id)+'</section></div>'+'<p class="caption">Los relevos se proponen a partir del kit de cada variante con una copia base, cero duplicados y sin carta propia. Las estadísticas de beta corresponden al equipo y a las inversiones observadas.</p>'+source(t.fuente_modo,'Reglas y acceso al modo')+(mazmorras[mode.id]?'<p>'+button(rutaFarmeo(mode.id),'Consultar pisos y botín','textlink')+'</p>':'')+plates([zoom(t.imagen,'Formación original · '+mode.nombre)]);
+    const ids=alineacion(t,q.get('grupo')),grupo=ids.map(id=>mage.get(id));
+    const personalizada=ids.some((id,i)=>id!==t.titulares[i].id);
+    const tarjetas=grupo.map((m,i)=>{
+        const plaza=t.titulares[i];
+        const motivo=personalizada?'':('<p>'+inline(plaza.motivo)+'</p>');
+        return '<article>'+portraitLink(m,mode.id)+role(m)+motivo+selectorPlaza(t,ids,i)+'</article>';
+    }).join('');
+    const estrategia=personalizada?planFormacion(grupo,mode.id):'<p>'+inline(t.como_jugar)+'</p>'+(tacticasPareja[mode.id].portada?consejoEquipo(mode.id):'');
+    const evidencia='<details><summary>'+(personalizada?'Equipo recomendado · ':'')+esc(t.tipo_evidencia)+'</summary><p>'+inline(t.evidencia)+'</p>'+source(t.fuente_equipos,'Composiciones de referencia')+'</details>';
+    const herramientas='<div class="headtools">'+(personalizada?'<button type="button" class="alinear" data-restaurar>Restaurar titulares</button>':kickerline('Base · 28 nov 2026'))+share()+'</div>';
+    return '<header class="pagetop"><h1>Equipos</h1>'+button(modeLink('tiers',mode.id),'Tier list del modo')+'</header><div class="singlefilter">'+chooseMode(mode.id)+'</div>'+
+        sectionTitle(esc(mode.nombre),herramientas)+'<p class="intro">'+(personalizada?esc(contextoFormacion(mode.id)):inline(t.objetivo))+'</p><div class="lineup">'+tarjetas+'</div>'+accesosPareja(grupo)+'<span class="aviso-equipo" role="status"></span>'+
+        '<div class="twocol"><section>'+sectionTitle('Cómo jugarlo')+estrategia+combinadosEquipo(grupo,mode.id,personalizada)+evidencia+'</section><section>'+sectionTitle('Sustitutos')+
+        (personalizada?'':'<p>'+inline(t.ajuste)+'</p>')+sustitutosEquipo(t,mode.id,ids,personalizada)+'</section></div>'+
+        '<p class="caption">Los relevos se proponen a partir del kit de cada variante con una copia base, cero duplicados y sin carta propia. Las estadísticas de beta corresponden al equipo y a las inversiones observadas.</p>'+
+        source(t.fuente_modo,'Reglas y acceso al modo')+(mazmorras[mode.id]?'<p>'+button(rutaFarmeo(mode.id),'Consultar pisos y botín','textlink')+'</p>':'')+plates([zoom(t.imagen,'Formación original · '+mode.nombre)]);
 }
 const puntuacion={S:4,A:3,B:2,C:1,D:0};
 const tierGlobal=new Map(members.map(m=>{
@@ -261,7 +276,7 @@ function render(){
     let view;
     if(page==='inicio')view=home(mode,q);
     else if(page==='tiers'&&modeBy(id))view=tiers(mode,q);
-    else if(page==='equipos'&&modeBy(id))view=equipment(mode);
+    else if(page==='equipos'&&modeBy(id))view=equipment(mode,q);
     else if(page==='farmeo')view=guiaDePisos(id,q);
     else if(page==='plantel')view=roster(q);
     else if(page==='personaje'&&mage.has(id))view=character(mage.get(id),mode,q.get('vista'));
@@ -287,6 +302,19 @@ function navigate(url,replace=false,keep=false){
     render();window.scrollTo(0,y);if(!keep)root.focus({preventScroll:true});
 }
 document.addEventListener('click',async e=>{
+    const par=e.target.closest('[data-ver-pareja]');
+    if(par){
+        const titulo=root.querySelector('[data-duo="'+par.dataset.verPareja+'"]');
+        titulo.closest('details').open=true;
+        titulo.focus({preventScroll:true});
+        titulo.scrollIntoView({block:'center'});
+        return;
+    }
+    const cambio=e.target.closest('[data-alinear],[data-restaurar]');
+    if(cambio){
+        cambiarPlaza(cambio,cambio.hasAttribute('data-restaurar')?null:Number(cambio.dataset.indice),cambio.dataset.alinear);
+        return;
+    }
     const opcion=e.target.closest('[data-elegir-extra]');
     if(opcion){
         const {q}=splitRoute(),b=buildDeRuta(q);
@@ -348,6 +376,7 @@ root.addEventListener('focusout',e=>{
 });
 root.addEventListener('change',e=>{
     const el=e.target;
+    if(el.matches('[data-plaza]')){cambiarPlaza(el,Number(el.dataset.plaza),el.value);return}
     if(el.matches('.filter-control select'))el.previousElementSibling.innerHTML=filterSymbol(el.name,el.value);
     if(['pieza-lista','hasta','min','orden'].includes(el.name)){
         const {q}=splitRoute(),b=buildDeRuta(q);
@@ -436,7 +465,12 @@ root.addEventListener('change',e=>{
         return;
     }
     const {parts:[page]}=splitRoute();
-    const url=el.name==='modo'&&['tiers','equipos'].includes(page)?modeLink(page,el.value)+(location.hash.includes('?')?'?'+splitRoute().q:''):withQuery(page==='personaje'&&el.name==='modo'?{modo:el.value,enfoque:el.value.startsWith('arena-')?'pvp':'pve'}:{[el.name]:el.value});
+    if(el.name==='modo' && page==='equipos'){
+        navigate(modeLink(page,el.value),false,true);
+        root.querySelector('[name=modo]').focus({preventScroll:true});
+        return;
+    }
+    const url=el.name==='modo'&&page==='tiers'?modeLink(page,el.value)+(location.hash.includes('?')?'?'+splitRoute().q:''):withQuery(page==='personaje'&&el.name==='modo'?{modo:el.value,enfoque:el.value.startsWith('arena-')?'pvp':'pve'}:{[el.name]:el.value});
     navigate(url,true,true);root.querySelector('select[name="'+el.name+'"]')?.focus({preventScroll:true});
 });
 root.addEventListener('input',e=>{
