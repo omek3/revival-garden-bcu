@@ -1,0 +1,167 @@
+'use strict';
+
+function formaNumero(raw) {
+    const n=Number(raw.replace(/,/g,'').replace('%',''));
+    return new Intl.NumberFormat('es-ES',{useGrouping:'always',maximumFractionDigits:3}).format(n)+(raw.endsWith('%')?' %':'');
+}
+function conNivel(texto,nivel) {
+    return texto.replace(/‹([^›]+)›/g,(serie,contenido)=>{
+        const niveles=contenido.split(' / ');
+        return niveles[nivel-1] ?? serie;
+    });
+}
+function controlNivel(key,total) {
+    return select(key,key==='nivel-carta'?'Nivel de carta':'Nivel de habilidad',Array.from({length:total},(_,i)=>[String(i+1),String(i+1)]),'1');
+}
+function tituloAccion(a,modo){
+    const [title,partner]=a.nombre.split(' · [');
+    if(!partner)return esc(title);
+    const match=partner.match(/^(.+)\]\(#(m-[\w-]+)\)$/);
+    if(!match)return inline(a.nombre);
+    const companion=members.find(m=>m.kit_catalogo?.endsWith('#'+match[2]));
+    return esc(title)+'<small>Con '+(companion?'<a href="'+charLink(companion.id,modo)+'">'+esc(match[1])+'</a>':esc(match[1]))+'</small>';
+}
+function detalleAccion(m,modo,nivel,indice) {
+    const a=m.ficha.acciones[indice];
+    const cuerpo=conNivel(a.efecto,nivel);
+    return '<article class="skill"><div class="skillhead"><span class="slot">'+esc(a.tipo)+'</span><h3>'+tituloAccion(a,modo)+'</h3></div><p class="scope">'+esc(a.objetivo)+'</p><p data-efectos>'+inline(cuerpo)+'</p>'+
+        (a.escala?'<p class="scaling"><b>Escalado · Nv. '+nivel+'</b> '+esc(conNivel(a.escala[1],nivel))+' · '+a.escala[0]+' '+(a.escala[0]==='1'?'impacto':'impactos')+'</p>':'')+
+        glosarioCombate(cuerpo)+'</article>';
+}
+function elegirAccion(indice){
+    const {parts,q}=splitRoute();
+    const bloque=document.getElementById('acciones');
+    for(const item of root.querySelectorAll('[data-accion]'))item.setAttribute('aria-pressed',String(item.dataset.accion===indice));
+    root.querySelector('[name=accion-kit]').value=indice;
+    bloque.innerHTML=detalleAccion(mage.get(parts[1]),q.get('modo')||baseMode,Number(root.querySelector('[name=nivel-kit]').value),indice);
+    bloque.querySelectorAll('[data-efectos]').forEach(ayudasEfecto.decorar);
+}
+function habilidades(m,r){
+    let content='<p><strong>Kit completo sin verificar.</strong> '+inline(r['Motivo del puesto'])+'</p>'+source(r['Fuente kit'],'Evidencia de esta variante');
+    if(m.ficha){
+    const opciones=m.ficha.acciones.map((a,i)=>[String(i),a.tipo+' · '+a.nombre.split(' · [')[0]]);
+    const menu=m.ficha.acciones.map((a,i)=>'<button type="button" data-accion="'+i+'" aria-controls="acciones" aria-pressed="'+(i===0)+'"><small>'+esc(a.tipo)+'</small><span>'+esc(a.nombre.split(' · [')[0])+'</span></button>').join('');
+    content='<div class="skill-desk"><div class="skill-menu" role="group" aria-label="Elegir habilidad">'+menu+'</div><div class="skill-reading"><div class="skill-level"><span>Sin carta propia</span>'+select('accion-kit','Habilidad sin carta',opciones,'0')+controlNivel('nivel-kit',5)+'</div><div id="acciones">'+detalleAccion(m,r['Lámina'],1,0)+'</div></div></div>'+
+    (m.ficha.nota?'<p class="versionnote">'+inline(m.ficha.nota)+'</p>':'')+
+    (m.ficha.hitos.length?'<details><summary>Pasivas de mejora y trascendencia</summary><dl class="milestones">'+m.ficha.hitos.map(([h,via,desc])=>'<dt>'+esc(via)+' · '+esc(h)+'</dt><dd><span data-efectos>'+inline(desc)+'</span>'+glosarioCombate(desc)+'</dd>').join('')+'</dl></details>':'')+
+    '<details><summary>Cómo leer el escalado</summary><p>El total suma los impactos antes de aplicar defensa y críticos. En las acciones de apoyo, consulta el efecto para saber si infligen daño. Cuando Hideout publica una sola cifra, la progresión entre niveles queda sin verificar.</p></details>'+source(m.ficha.fuente,'Habilidades de la variante')+' · '+source(reglasCombate,'Reglas de combate');
+    }
+    return '<section id="bloque-kit" class="combat-section">'+sectionTitle('Habilidades y efectos')+content+'</section>';
+}
+function cifrasPerfil(m,etapa){
+    return Object.entries(m.ficha.stats[etapa]).map(([stat,val])=>'<div><dt>'+esc(stat)+'</dt><dd>'+esc(formaNumero(val))+'</dd></div>').join('');
+}
+function estadisticas(m){
+    let body='<p><strong>Sin verificar.</strong> Falta un perfil de estadísticas para esta variante '+esc(m.rareza)+'.</p>';
+    if(m.ficha)body='<div class="panelintro"><p>Valores sin equipo, talentos ni carta. Compara la primera copia con el mago a nivel máximo.</p>'+select('etapa-stats','Desarrollo del mago',[['inicio',m.rareza+' · Nivel 1 · Rango 0 · +0'],['lr','LR · Nivel 125 · Rango 4 · +0'],['maximo','LR · Nivel 125 · Rango 4 · +5']],'inicio')+'</div><dl class="statgrid" id="cifras">'+cifrasPerfil(m,'inicio')+'</dl><details><summary>Qué mide cada estadística y cómo se calcula</summary><p>El nivel 1 usa los valores iniciales del grado de esta variante. El perfil de Hideout publica los valores LR a +5. Para mostrar LR a +0, descontamos los cinco aumentos de estadísticas documentados de la mejora. Los efectos temporales de combate se consultan en Habilidades.</p><dl class="statdefs">'+Object.keys(m.ficha.stats.inicio).map(s=>'<dt>'+esc(s)+'</dt><dd>'+esc(statInfo[s])+'</dd>').join('')+'</dl></details>'+source(m.ficha.fuente,'Valores y mejoras de la variante')+' · '+source(reglasCombate,'Fórmula y definiciones');
+    return '<section id="bloque-stats" class="combat-section">'+sectionTitle('Estadísticas')+body+'</section>';
+}
+function efectoCarta(descripcion,n){
+    const text=conNivel(descripcion,n);
+    return '<p data-efectos>'+inline(text)+'</p>'+glosarioCombate(text);
+}
+function miniaturaCarta(c) {
+    return '<img class="card-art" src="assets/cartas/'+esc(c.id)+'.webp" alt="" width="60" height="60">';
+}
+function cartaDestacada(b) {
+    const primera=b.cartasBuild[0],c=CLAN.cartasBuild[primera.id];
+    return '<div class="build-card-pick">'+miniaturaCarta(c)+'<div><small>Carta BiS provisional</small><strong>'+esc(c.nombre)+'</strong></div><p>'+esc(primera.motivo)+'</p><a data-comparar-carta href="'+esc(withQuery({vista:'cartas'}))+'">Comparar cartas '+icon('arrow')+'</a></div>';
+}
+function grimorioPropio(c,m,r){
+    const pasiva='<div><h4>Pasiva de la carta</h4>'+controlNivel('nivel-carta',6)+'<div data-pasiva>'+efectoCarta(c.pasiva,1)+'</div></div>';
+    const accion='<div><h4>'+esc(c.cambio||'Habilidad modificada')+'</h4>'+controlNivel('nivel-modificada',5)+'<div data-modificada>'+efectoCarta(c.efecto,1)+'</div></div>';
+    return '<article class="grimoire" data-carta="'+esc(c.id)+'"><header><div><span class="slot">Carta propia · '+esc(c.rareza)+'</span><h3>'+esc(c.nombre)+'</h3></div></header><p class="caption">La pasiva y la habilidad se mejoran por separado.</p><div class="cardcols">'+pasiva+accion+'</div><p class="carddecision"><strong>'+esc(clean(r['Carta propia']))+'</strong> en '+esc(modeBy(r['Lámina']).nombre)+'</p>'+source(m.fuente_carta,'Grimorio en Hideout')+' · <a href="catalogo.html#c-'+esc(c.id)+'">Progresión completa →</a></article>';
+}
+function detalleCartaBuild(b,m,r,opcion){
+    const c=CLAN.cartasBuild[opcion.id];
+    const propia=m.ficha.cartas.find(x=>x.id===c.id);
+    let ficha;
+    if(propia){
+        ficha=grimorioPropio(propia,m,r);
+    }else{
+        const titular=mage.get(c.titular);
+        const nota=titular?'Se aplica la pasiva de la primera copia. La habilidad modificada es exclusiva de '+name(titular)+' · '+variant(titular)+'.':'Magnitud publicada por Hideout. El nivel de carta correspondiente está sin verificar.';
+        ficha='<article class="grimoire"><span class="slot">'+(titular?'Carta de otro mago':'Carta compartida')+' · '+esc(c.rareza)+'</span><h3>'+esc(c.nombre)+'</h3><h4>Pasiva equipada</h4>'+efectoCarta(c.pasiva,1)+'<p class="caption">'+esc(nota)+'</p>'+source(c.fuente,'Ficha de la carta')+'</article>';
+    }
+    const uso=opcion.uso==null?'Su uso con esta variante no figura en la tabla de Hideout.':'La equipó el '+String(opcion.uso).replace('.',',')+' % de quienes tenían esta variante en la beta cerrada del 25 de noviembre.';
+    return '<div class="card-choice-reason">'+miniaturaCarta(c)+'<div><small>'+(b.cartasBuild[0].id===c.id?'Por qué es la BiS de esta build':'Cuándo elegir esta alternativa')+'</small><p>'+esc(opcion.motivo)+'</p></div></div>'+ficha+'<p class="card-evidence">'+esc(uso)+' '+source(b.fuente_build,'Build en Hideout')+'</p>';
+}
+function cartas(m,r,b,cid){
+    const shared='<a class="textlink" href="catalogo.html#compartidas">Consultar las 31 cartas compartidas →</a>';
+    let body='<h3>'+esc(clean(m.carta))+'</h3><p>Pasiva y habilidad modificada · <strong>Sin verificar</strong>.</p>'+source(m.fuente_carta,'Registro de la carta');
+    if(b){
+        const opciones=b.cartasBuild,primera=CLAN.cartasBuild[opciones[0].id];
+        const actual=opciones.find(o=>o.id===cid)||opciones[0];
+        const selector=select('carta-build','Orden de preferencia',opciones.map((o,i)=>{
+            const carta=CLAN.cartasBuild[o.id];
+            return [o.id,(i+1)+'. '+(i===0?'BiS · ':'')+carta.rareza+' · '+carta.nombre];
+        }),actual.id);
+        body='<div class="card-comparison"><aside><small>Carta BiS provisional · Primera semana</small><h3>'+esc(primera.nombre)+'</h3>'+selector+'</aside><div id="card-choice">'+detalleCartaBuild(b,m,r,actual)+'</div></div>';
+    }else if(m.ficha)body=m.ficha.cartas.map(c=>grimorioPropio(c,m,r)).join('');
+    return '<section id="bloque-cartas" class="combat-section">'+sectionTitle('Cartas y efectos')+body+'<p>'+shared+'</p></section>';
+}
+function pestanasPerfil(paneles,actual){
+    const tabs=paneles.map(([id,label])=>'<a role="tab" id="tab-'+id+'" aria-controls="vista-'+id+'" aria-selected="'+(id===actual)+'" tabindex="'+(id===actual?'0':'-1')+'" href="'+esc(withQuery({vista:id}))+'">'+esc(label)+'</a>');
+    const vistas=paneles.map(([id,,contenido])=>'<div class="profile-pane" id="vista-'+id+'" role="tabpanel" aria-labelledby="tab-'+id+'" tabindex="0"'+(id===actual?'':' hidden')+'>'+contenido+'</div>');
+    return '<div class="profile-tabs" role="tablist" aria-label="Secciones del personaje">'+tabs.join('')+'</div>'+vistas.join('');
+}
+function activarVistaPerfil(tab){
+    for(const item of tab.parentElement.children){
+        const activo=item===tab;
+        item.setAttribute('aria-selected',String(activo));
+        item.tabIndex=activo?0:-1;
+        document.getElementById(item.getAttribute('aria-controls')).hidden=!activo;
+    }
+    tab.focus({preventScroll:true});
+    history.replaceState({...history.state,y:scrollY},'',tab.hash);
+}
+document.addEventListener('keydown',e=>{
+    const tab=e.target.closest('.profile-tabs [role="tab"]');
+    if(!tab||!['ArrowLeft','ArrowRight','Home','End',' '].includes(e.key))return;
+    e.preventDefault();
+    const tabs=Array.from(tab.parentElement.children);
+    let i=tabs.indexOf(tab);
+    if(e.key==='Home')i=0;
+    if(e.key==='End')i=tabs.length-1;
+    if(e.key==='ArrowLeft')i=(i+tabs.length-1)%tabs.length;
+    if(e.key==='ArrowRight')i=(i+1)%tabs.length;
+    activarVistaPerfil(tabs[i]);
+});
+function costePerfil(datos,tipo){
+    const yul=n=>formaNumero(String(n));
+    let filas, columnas;
+    if(tipo==='ascensos'){
+        columnas=['Paso','Yul','Requisitos'];
+        filas=[];
+        for(let i=0;i<datos.ascensos.length;i++){
+            const p=datos.ascensos[i];
+            if(p.destino){
+                filas.push([p.grado+' → '+p.destino,yul(p.yul),'Nivel '+p.nivel+' · Rango '+p.rango+' · Vínculo '+p.vinculo]);
+            }else{
+                let fin=p.rango;
+                while(i+1<datos.ascensos.length){
+                    const sig=datos.ascensos[i+1];
+                    if(sig.destino||sig.grado!==p.grado||sig.yul!==p.yul||sig.piezas!==p.piezas||sig.rango!==fin+1)break;
+                    fin=sig.rango;i++;
+                }
+                const paso=fin===p.rango?'Rango '+fin:'Rangos '+p.rango+'–'+fin+' (cada uno)';
+                filas.push([p.grado+' · '+paso,yul(p.yul),p.piezas+' '+(p.piezas===1?'pieza de mago':'piezas de mago')]);
+            }
+        }
+    }else if(tipo==='habilidades'){
+        columnas=['Nivel','Yul','Materiales'];
+        filas=datos.habilidades.map(p=>['Nivel '+p.nivel,yul(p.yul),Object.entries(p.materiales).map(([item,n])=>n+' × '+item).join(' · ')]);
+    }else{
+        columnas=['Mejora','Yul','Piezas de mago'];
+        filas=datos.mejoras.map(p=>['+'+p.nivel,yul(p.yul),String(p.piezas)]);
+    }
+    const total=datos[tipo].reduce((s,p)=>s+p.yul,0);
+    const objetivo={ascensos:'Hasta alcanzar LR',habilidades:'Una habilidad del nivel 1 al 5',mejoras:'Mejora de +0 a +5 en LR'}[tipo];
+    return '<p class="growth-total"><strong>'+yul(total)+' Yul</strong><span>'+objetivo+'</span></p><table class="growth-table"><caption class="sr-only">'+objetivo+'</caption><thead><tr>'+columnas.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr></thead><tbody>'+filas.map(([paso,coste,detalle])=>'<tr><th scope="row">'+esc(paso)+'</th><td>'+coste+'</td><td>'+esc(detalle)+'</td></tr>').join('')+'</tbody></table>';
+}
+function progresionPerfil(m){
+    const titulo=sectionTitle('Costes de progresión');
+    const datos=m.ficha?.progresion;
+    if(!datos)return titulo+'<p><strong>Sin verificar.</strong> Todavía falta una tabla de costes para esta variante.</p>';
+    return titulo+'<div class="growth-layout"><div>'+select('coste-perfil','Qué quieres mejorar',[['ascensos','Rango y ascenso'],['habilidades','Una habilidad'],['mejoras','Mejora con piezas de mago']],'ascensos')+'<p class="caption">Cada fila indica lo que cuesta ese paso.</p>'+source(m.ficha.fuente,'Progresión en Hideout')+'</div><div id="coste-detalle">'+costePerfil(datos,'ascensos')+'</div></div>';
+}

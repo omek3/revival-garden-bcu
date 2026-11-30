@@ -1,0 +1,166 @@
+'use strict';
+
+const rarezasFarmeo = ['R','SR','SSR','UR','LR'];
+
+// La fuente publica medias por rareza redondeadas a cuatro decimales. Al
+// sumar varias, no usamos las centésimas por 100 intentos para desempatar.
+function rendimientoPiso(piso, grado) {
+    const permitidas = rarezasFarmeo.slice(rarezasFarmeo.indexOf(grado)).filter(g => g in piso.medias);
+    const total = permitidas.reduce((suma,g) => suma + piso.medias[g], 0) * 100;
+    return Number(total.toFixed(permitidas.length > 1 ? 1 : 2));
+}
+
+function etiquetaRendimiento(grado) {
+    return grado === 'R' ? 'de cualquier rareza' : grado === 'LR' ? 'LR' : grado + ' o superiores';
+}
+
+function ordenarPorBotin(a,b) {
+    return b.media-a.media || b.sets.length-a.sets.length || a.piso.coste-b.piso.coste ||
+        a.piso.poder-b.piso.poder || a.piso.n-b.piso.n;
+}
+
+function planDeBuild(b, q) {
+    const obtenidas = new Set((q.get('tengo') || '').split(',').map(Number));
+    const pendientes = b.piezas.filter(p => !obtenidas.has(p.numero));
+    const limite = Math.max(1, Math.min(15, parseInt(q.get('hasta'),10) || 15));
+    const grado = rarezasFarmeo.includes(q.get('min')) ? q.get('min') : 'R';
+    const faltan = new Set(pendientes.map(p => p.set));
+    const candidatos = [];
+    for (const [modo,zona] of Object.entries(mazmorras)) {
+        for (const piso of zona.pisos) {
+            if (piso.n > limite) continue;
+            const sets = [...faltan].filter(s => zona.sets[s]?.pisos.includes(piso.n) &&
+                piso.rarezas.some(g => rarezasFarmeo.indexOf(g) >= rarezasFarmeo.indexOf(grado) &&
+                    Object.values(window.CLAN.setsFarmeo[s].piezas).every(p => p[g])));
+            if (sets.length) {
+                const especiales=Object.keys(zona.sets).filter(s=>zona.sets[s].tipo==='Special' &&
+                    zona.sets[s].pisos.includes(piso.n) && !b.piezas.some(p=>p.set===s));
+                candidatos.push({modo,piso,sets,especiales,media:rendimientoPiso(piso,grado)});
+            }
+        }
+    }
+    const disponibles=[...new Set(candidatos.flatMap(c=>c.especiales))].sort();
+    const pedido=q.get('extra');
+    const extra=Object.values(mazmorras).some(z=>Object.hasOwn(z.sets,pedido)&&z.sets[pedido].tipo==='Special')?pedido:'';
+    const ruta = [];
+    let comparacion;
+    while (faltan.size) {
+        const opciones = candidatos.map(c => ({...c,sets:c.sets.filter(s => faltan.has(s))})).filter(c => c.sets.length);
+        opciones.sort((a,b)=>(q.get('orden')==='botin'?0:b.piso.n-a.piso.n)||ordenarPorBotin(a,b));
+        if (!opciones.length) break;
+        // Solo se desvía una parada: el resto sigue la ruta normal de la build.
+        const compartido=extra && !comparacion && opciones.find(c=>c.especiales.includes(extra));
+        const primero = compartido || opciones[0];
+        if(compartido){
+            const solo=opciones.find(c=>compartido.sets.every(s=>c.sets.includes(s)));
+            comparacion={solo,compartido};
+        }
+        ruta.push(primero);
+        primero.sets.forEach(s => faltan.delete(s));
+    }
+    return {ruta,pendientes,limite,grado,faltan,candidatos,disponibles,extra,comparacion};
+}
+
+function rutaPersonaje(b, q, destino) {
+    const params = new URLSearchParams(q);
+    params.set('build', b.id);
+    params.delete('set');
+    if (destino) params.set('piso', destino.piso.n);
+    else params.delete('piso');
+    return '#farmeo/' + (destino?.modo || 'equipo-poder') + '?' + params;
+}
+
+function selectorBuild(b) {
+    const seleccionado = b ? '<div class="mage-chosen">'+identidadBuscador(mage.get(b.id))+
+        '<button type="button" data-sin-build aria-label="Quitar personaje" title="Quitar personaje">×</button></div>' : '';
+    return '<div class="field mage-picker"><label for="mage-query">Personaje y variante</label>'+seleccionado+
+        '<div class="mage-search"><div>'+icon('search')+'<input id="mage-query" type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-controls="mage-results" aria-expanded="false" placeholder="'+
+        (b?'Buscar otro personaje…':'Buscar por nombre o variante…')+'"><button type="button" class="mage-toggle" aria-label="Mostrar todas las variantes" aria-controls="mage-results">'+filterGlyph('down')+'</button></div>'+
+        '<div class="mage-menu" tabindex="-1" hidden><div id="mage-results" role="listbox" aria-label="Personajes con build"></div><p data-mage-empty hidden>No hay coincidencias. Prueba con otro nombre, atributo o rol.</p></div></div>'+
+        '<span class="picker-status" role="status"></span></div>';
+}
+
+function identidadBuscador(m) {
+    return face(m)+'<span class="mage-identity"><b>'+esc(m.nombre)+'</b><span>'+esc(variant(m))+'</span><small>'+
+        (m.icono_afinidad?'<img alt="" src="'+esc(m.icono_afinidad)+'">':'')+esc(m.afinidad)+' · '+
+        (m.icono_rol?'<img alt="" src="'+esc(m.icono_rol)+'">':'')+esc(clean(m.rol))+'</small></span>';
+}
+
+function objetivoAdicional(b,plan,q) {
+    if(!plan.pendientes.length || (!plan.disponibles.length && !plan.extra))return '';
+    const nombres=[...new Set([...plan.disponibles,plan.extra].filter(Boolean))];
+    const ficha=s=>s?' data-conjunto="'+esc(s)+'" data-grado="LR"':'';
+    const opciones=['',...nombres].map(s=>'<button type="button" data-elegir-extra="'+esc(s)+'"'+ficha(s)+
+        ' aria-pressed="'+(s===plan.extra)+'">'+filterGlyph(s?'layers':'box')+esc(s||'Solo la build')+'</button>').join('');
+    const control='<div class="field"><span id="rotulo-extra">Set especial para otro personaje</span>'+
+        '<details class="especial-picker"><summary aria-labelledby="rotulo-extra valor-extra"'+ficha(plan.extra)+'>'+
+        filterGlyph(plan.extra?'layers':'box')+'<span id="valor-extra">'+esc(plan.extra||'Solo la build')+'</span></summary>'+
+        '<div class="especial-opciones" role="group" aria-labelledby="rotulo-extra">'+opciones+'</div></details></div>';
+    let detalle='<p>Elige un set que vayas a equipar para buscarlo en el mismo piso que las piezas pendientes.</p>';
+    if(plan.extra && !plan.comparacion){
+        detalle='<p>Con las piezas pendientes y el piso máximo actuales, ningún piso permite buscar ambos objetivos. Se muestra la ruta de la build.</p>';
+    }else if(plan.comparacion){
+        const {solo,compartido}=plan.comparacion;
+        const mismo=solo.modo===compartido.modo && solo.piso.n===compartido.piso.n;
+        const quitar=new URLSearchParams(q);quitar.delete('extra');
+        const bono='<p><b>Bono de 2 piezas</b> · '+esc(window.CLAN.setsFarmeo[plan.extra].bonos[0])+'</p>';
+        const destino=c=>mazmorras[c.modo].atributo+' '+c.piso.n;
+        function fila(nombre,c) {
+            const lr=(100*(c.piso.medias.LR||0)/c.piso.coste).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+            return '<tr><th scope="row">'+nombre+'</th><td><a data-destino href="'+esc(rutaPersonaje(b,q,c))+'">'+destino(c)+'</a></td><td>'+lr+'</td></tr>';
+        }
+        const tabla=mismo?'<p><strong>'+destino(compartido)+'</strong> ya era el piso recomendado para '+compartido.sets.map(esc).join(' y ')+'. Allí también puede caer '+esc(plan.extra)+'.</p>':
+            '<table class="farm-compare"><caption>Dos formas de buscar '+compartido.sets.map(esc).join(' y ')+'</caption><thead><tr><th scope="col">Objetivo</th><th scope="col">Piso</th><th scope="col">Piezas LR por 100 de aguante</th></tr></thead><tbody>'+
+            fila('Solo la build',solo)+fila('Build + especial',compartido)+'</tbody></table><p class="caption">Media de todos los sets con el mismo gasto de aguante, sin bonificación diaria.</p>';
+        detalle=bono+tabla+button(rutaPersonaje(b,quitar,solo),'Ya tengo el especial · volver a la build','textlink');
+    }
+    return '<div class="farm-secondary"><div>'+control+'</div><div class="farm-trade">'+detalle+'</div></div>';
+}
+
+function panelDeRuta(b, plan, q) {
+    const {ruta,pendientes,limite,grado,faltan} = plan;
+    const grupos=[['pvp','PvP · Arena'],['pve','PvE']];
+    if(!b.enfoque)grupos.unshift(['','Build inicial']);
+    const controles = selectorBuild(b) + select('perfil-farmeo','Equipamiento',grupos,b.enfoque||'')+select('hasta','Piso máximo',
+        Array.from({length:15},(_,i)=>[String(i+1),'Piso '+(i+1)]),String(limite)) +
+        select('min','Rareza mínima',rarezasFarmeo.map(g=>[g,g==='R'?'Cualquier rareza':g]),grado)+
+        select('orden','Priorizar',[['altura','Piso más difícil'],['botin','Más botín por intento']],q.get('orden')==='botin'?'botin':'altura');
+    const pasos = ruta.map(c => {
+        const titulo = mazmorras[c.modo].atributo + ' · Piso ' + c.piso.n;
+        return '<li><a data-destino href="' + esc(rutaPersonaje(b,q,c)) + '">' + esc(titulo) + '</a><div><strong>' +
+            (c.sets.length > 1 ? c.sets.length + ' sets en el mismo piso' : '1 set pendiente') +
+            '</strong><span>' + c.sets.map(esc).join(' + ') + '</span>' +
+            (c===plan.comparacion?.compartido?'<span class="farm-needed">También puede caer '+esc(plan.extra)+'</span>':'') +
+            '</div><div class="farm-rate"><b>' +
+            c.media.toLocaleString('es-ES')+' piezas '+etiquetaRendimiento(grado)+' / 100 intentos</b><small>' +
+            c.piso.coste + ' de aguante por intento</small></div></li>';
+    }).join('');
+    const inventario = b.piezas.map(p => '<label><input type="checkbox" name="pieza-lista" value="' + p.numero + '"' +
+        (pendientes.includes(p) ? '' : ' checked') + '><span><b>' + esc(p.objeto) + '</b><small>' +
+        esc(p.set + ' · ' + p.esquina + ' · ' + stats(p.principal)) + '</small></span></label>').join('');
+    const aviso = faltan.size ? '<p>Para buscar ' + [...faltan].map(esc).join(', ') +
+        ', sube el límite de piso o reduce la rareza mínima.</p>' : '';
+    return '<section class="farm-picker farm-plan"><div class="farm-fields">' + controles + '</div>' +
+        objetivoAdicional(b,plan,q)+'<div class="route-heading"><h2>Pisos que conviene repetir</h2>' + button(charLink(b.id,b.enfoque==='pvp'?'arena-ataque':'historia')+(b.enfoque?'&enfoque='+b.enfoque:''),'Ver build','textlink') +
+        '</div>' + (pasos ? '<ul class="route-stops">' + pasos + '</ul>' : '') + aviso +
+        (!pendientes.length ? '<p>Ya tienes las seis piezas de esta build.</p>' : '') +
+        (pasos ? '<p class="caption">'+(q.get('orden')==='botin'?'Se prioriza el botín medio por intento.':'Se elige el piso más alto dentro de tu límite que aún puede dar un set pendiente.')+' La media incluye todos los sets del piso, sin bonificación diaria. La probabilidad de una pieza concreta sigue sin verificar.</p>' : '') +
+        '<details class="farm-owned"><summary>Piezas que ya tengo · ' + (b.piezas.length-pendientes.length) + ' de ' + b.piezas.length +
+        '</summary><div>' + inventario + '</div><p class="caption">El enlace de esta ruta guarda las piezas que marques.</p></details></section>';
+}
+
+function contenidoAyudaSet(btn) {
+    const nombre = btn.dataset.conjunto, grado = btn.dataset.grado;
+    const s = window.CLAN.setsFarmeo[nombre];
+    const piezas = Object.entries(s.piezas).map(([nombre,porGrado]) => {
+        const valores = Object.entries(porGrado[grado]).map(([k,v]) => k + ' +' + v.toLocaleString('es-ES'));
+        return '<li><strong>' + esc(nombre) + '</strong><span>' + esc(valores.join(' o ')) + '</span></li>';
+    });
+    const contenido = document.createElement('div');
+    contenido.className = 'set-preview';
+    contenido.innerHTML = '<strong class="estado-titulo">' + esc(nombre) + '</strong>' +
+        s.bonos.map((v,i) => '<p><b>' + (2+i*2) + ' piezas</b> · ' + esc(v) + '</p>').join('') +
+        '<h4>Stat principal a +0 · ' + esc(grado) + '</h4><ul>' + piezas.join('') +
+        '</ul><small>Probabilidad por pieza e intento · Sin verificar</small>';
+    return contenido;
+}
