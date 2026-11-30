@@ -31,7 +31,6 @@
 .grade.rank-grade{gap:3px;min-width:40px;padding-inline:5px}
 .rank-grade .ico{width:16px;height:16px}
 .rank-grade.grade-x .ico{display:none}
-.filter-art.gear-rarity{width:27px;height:18px;max-width:none}
 .filter-art.upgrade-stone{width:24px;height:24px}
 .especial-picker .ico,.farm-floor-label .ico,.filterswitch .ico{margin-inline-end:7px;color:var(--wine)}
 :root{--menu-hover:#efe9dc;--menu-selected:#e9d7ba;--menu-focus:#753438}
@@ -210,7 +209,7 @@ input::placeholder{color:var(--dim);opacity:1}
 .farm-fields .field,.farm-fields select{min-width:0;width:100%}
 .farm-floor-label{margin:16px 0 7px;font-size:14px;font-weight:650}
 .farm-floors,.farm-links{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
-.farm-floors a{min-width:44px;min-height:44px;display:grid;place-items:center;border:1px solid var(--line);text-decoration:none;font-weight:650;font-variant-numeric:tabular-nums}
+.farm-floors a{min-width:44px;min-height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:22px 22px 3px 3px;border-bottom-width:3px;padding-top:3px;text-decoration:none;font-weight:650;font-variant-numeric:tabular-nums}
 .farm-floors a:hover{border-color:var(--wine);text-decoration:underline}.farm-floors [aria-current]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .farm-columns{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(24px,5vw,80px);margin-top:20px}
 .farm-columns h3{margin:0 0 12px}.farm-loot,.farm-waves{padding:0;list-style:none;margin:0}

@@ -74,7 +74,7 @@ function guiaDePisos(id, q) {
         (piso.medias[g]*100).toLocaleString('es-ES',{maximumFractionDigits:2}) + '</li>');
     return cabecera + panel + '<section class="farm-picker'+(b?' farm-alternatives':'')+'" aria-label="Buscar pisos">' +
         (b ? '' : '<div class="farm-fields">' + opciones + '</div>') +
-        '<div class="farm-floor-label" id="pisos-label">'+filterGlyph('stairs')+' '+tituloPisos+'</div><div class="farm-floors" role="group" aria-labelledby="pisos-label">'+
+        '<div class="farm-floor-label" id="pisos-label">'+filterGlyph('portal')+' '+tituloPisos+'</div><div class="farm-floors" role="group" aria-labelledby="pisos-label">'+
         pisos.map(enlacePiso).join('')+'</div></section>' +
         '<section class="farm-stage" aria-label="Detalle del piso">' + sectionTitle('Mazmorra de ' + zona.atributo + ' · Piso ' + piso.n) +
         '<div class="farm-columns"><section><h3>Sets que pueden caer</h3><ul class="farm-loot">' + objetos.join('') +
