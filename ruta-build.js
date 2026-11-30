@@ -91,10 +91,10 @@ function objetivoAdicional(b,plan,q) {
     const nombres=[...new Set([...plan.disponibles,plan.extra].filter(Boolean))];
     const ficha=s=>s?' data-conjunto="'+esc(s)+'" data-grado="LR"':'';
     const opciones=['',...nombres].map(s=>'<button type="button" data-elegir-extra="'+esc(s)+'"'+ficha(s)+
-        ' aria-pressed="'+(s===plan.extra)+'">'+filterGlyph(s?'layers':'box')+esc(s||'Solo la build')+'</button>').join('');
+        ' aria-pressed="'+(s===plan.extra)+'">'+(s?iconoSet(s):filterGlyph('box'))+esc(s||'Solo la build')+'</button>').join('');
     const control='<div class="field"><span id="rotulo-extra">Set especial para otro personaje</span>'+
         '<details class="especial-picker"><summary aria-labelledby="rotulo-extra valor-extra"'+ficha(plan.extra)+'>'+
-        filterGlyph(plan.extra?'layers':'box')+'<span id="valor-extra">'+esc(plan.extra||'Solo la build')+'</span></summary>'+
+        (plan.extra?iconoSet(plan.extra):filterGlyph('box'))+'<span id="valor-extra">'+esc(plan.extra||'Solo la build')+'</span></summary>'+
         '<div class="especial-opciones" role="group" aria-labelledby="rotulo-extra">'+opciones+'</div></details></div>';
     let detalle='<p>Elige un set que vayas a equipar para buscarlo en el mismo piso que las piezas pendientes.</p>';
     if(plan.extra && !plan.comparacion){
@@ -109,8 +109,8 @@ function objetivoAdicional(b,plan,q) {
             const lr=(100*(c.piso.medias.LR||0)/c.piso.coste).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
             return '<tr><th scope="row">'+nombre+'</th><td><a data-destino href="'+esc(rutaPersonaje(b,q,c))+'">'+destino(c)+'</a></td><td>'+lr+'</td></tr>';
         }
-        const tabla=mismo?'<p><strong>'+destino(compartido)+'</strong> ya era el piso recomendado para '+compartido.sets.map(esc).join(' y ')+'. Allí también puede caer '+esc(plan.extra)+'.</p>':
-            '<table class="farm-compare"><caption>Dos formas de buscar '+compartido.sets.map(esc).join(' y ')+'</caption><thead><tr><th scope="col">Objetivo</th><th scope="col">Piso</th><th scope="col">Piezas LR por 100 de aguante</th></tr></thead><tbody>'+
+        const tabla=mismo?'<p><strong>'+destino(compartido)+'</strong> ya era el piso recomendado para '+compartido.sets.map(rotuloSet).join(' y ')+'. Allí también puede caer '+rotuloSet(plan.extra)+'.</p>':
+            '<table class="farm-compare"><caption>Dos formas de buscar '+compartido.sets.map(rotuloSet).join(' y ')+'</caption><thead><tr><th scope="col">Objetivo</th><th scope="col">Piso</th><th scope="col">Piezas LR por 100 de aguante</th></tr></thead><tbody>'+
             fila('Solo la build',solo)+fila('Build + especial',compartido)+'</tbody></table><p class="caption">Media de todos los sets con el mismo gasto de aguante, sin bonificación diaria.</p>';
         detalle=bono+tabla+button(rutaPersonaje(b,quitar,solo),'Ya tengo el especial · volver a la build','textlink');
     }
@@ -129,16 +129,16 @@ function panelDeRuta(b, plan, q) {
         const titulo = mazmorras[c.modo].atributo + ' · Piso ' + c.piso.n;
         return '<li><a data-destino href="' + esc(rutaPersonaje(b,q,c)) + '">' + esc(titulo) + '</a><div><strong>' +
             (c.sets.length > 1 ? c.sets.length + ' sets en el mismo piso' : '1 set pendiente') +
-            '</strong><span>' + c.sets.map(esc).join(' + ') + '</span>' +
-            (c===plan.comparacion?.compartido?'<span class="farm-needed">También puede caer '+esc(plan.extra)+'</span>':'') +
+            '</strong><span>' + c.sets.map(rotuloSet).join(' + ') + '</span>' +
+            (c===plan.comparacion?.compartido?'<span class="farm-needed">También puede caer '+rotuloSet(plan.extra)+'</span>':'') +
             '</div><div class="farm-rate"><b>' +
             c.media.toLocaleString('es-ES')+' piezas '+etiquetaRendimiento(grado)+' / 100 intentos</b><small>' +
             c.piso.coste + ' de aguante por intento</small></div></li>';
     }).join('');
     const inventario = b.piezas.map(p => '<label><input type="checkbox" name="pieza-lista" value="' + p.numero + '"' +
         (pendientes.includes(p) ? '' : ' checked') + '><span><b>' + esc(p.objeto) + '</b><small>' +
-        esc(p.set + ' · ' + p.esquina + ' · ' + stats(p.principal)) + '</small></span></label>').join('');
-    const aviso = faltan.size ? '<p>Para buscar ' + [...faltan].map(esc).join(', ') +
+        rotuloSet(p.set) + ' · ' + esc(p.esquina + ' · ' + stats(p.principal)) + '</small></span></label>').join('');
+    const aviso = faltan.size ? '<p>Para buscar ' + [...faltan].map(rotuloSet).join(', ') +
         ', sube el límite de piso o reduce la rareza mínima.</p>' : '';
     return '<section class="farm-picker farm-plan"><div class="farm-fields">' + controles + '</div>' +
         objetivoAdicional(b,plan,q)+'<div class="route-heading"><h2>Pisos que conviene repetir</h2>' + button(charLink(b.id,b.enfoque==='pvp'?'arena-ataque':'historia')+(b.enfoque?'&enfoque='+b.enfoque:''),'Ver build','textlink') +
@@ -158,7 +158,7 @@ function contenidoAyudaSet(btn) {
     });
     const contenido = document.createElement('div');
     contenido.className = 'set-preview';
-    contenido.innerHTML = '<strong class="estado-titulo">' + esc(nombre) + '</strong>' +
+    contenido.innerHTML = '<strong class="estado-titulo">' + rotuloSet(nombre) + '</strong>' +
         s.bonos.map((v,i) => '<p><b>' + (2+i*2) + ' piezas</b> · ' + esc(v) + '</p>').join('') +
         '<h4>Stat principal a +0 · ' + esc(grado) + '</h4><ul>' + piezas.join('') +
         '</ul><small>Probabilidad por pieza e intento · Sin verificar</small>';

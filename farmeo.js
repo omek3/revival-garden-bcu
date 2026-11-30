@@ -59,7 +59,7 @@ function guiaDePisos(id, q) {
         const rarezas = piso.rarezas.filter(g => grados[s.tipo].includes(g));
         const necesarias = plan?.pendientes.filter(p => p.set === nombre) || [];
         return '<li><div><button type="button" class="set-consulta" data-conjunto="' + esc(nombre) + '" data-grado="' +
-            esc(rarezas.at(-1)) + '"><strong>' + esc(nombre) + '</strong></button>' +
+            esc(rarezas.at(-1)) + '"><strong>' + rotuloSet(nombre) + '</strong></button>' +
             (necesarias.length ? '<em class="farm-needed">En tu build · '+ necesarias.length +' por conseguir</em>' :
                 nombre===plan?.extra ? '<em class="farm-needed">Tu objetivo adicional</em>' : '') + '</div><span>' + tipos[s.tipo] +
             '<small>' + rarezas.join(' · ') + '</small></span></li>';

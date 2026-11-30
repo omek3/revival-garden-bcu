@@ -13,6 +13,64 @@ function conNivel(texto,nivel) {
 function controlNivel(key,total) {
     return select(key,key==='nivel-carta'?'Nivel de carta':'Nivel de habilidad',Array.from({length:total},(_,i)=>[String(i+1),String(i+1)]),'1');
 }
+function parejaDeAccion(accion){
+    const ancla=accion?.nombre.match(/\]\(#(m-[\w-]+)\)$/)?.[1];
+    return ancla && members.find(m=>m.kit_catalogo?.endsWith('#'+ancla));
+}
+function reglasPareja(){
+    return '<p>Coloca juntos a los magos de las plazas 1 y 2, o 3 y 4. El icono dorado indica un combinado normal. El multicolor identifica un ataque conjunto exclusivo de esas variantes.</p>'+
+        '<p>Solo quien inicia el ataque gasta 6 SP. Ambos entran en recarga. El compañero debe estar vivo y libre de perjuicios para participar.</p>'+source(reglasCombate,'Reglas de los ataques combinados');
+}
+function enlaceAccion(m,modo,tipo,texto){
+    const accion=tipo==='Ataque conjunto'?'unido':'combinado';
+    return '<a href="'+charLink(m.id,modo)+'&amp;vista=kit&amp;accion='+accion+'">'+esc(texto)+'</a>';
+}
+function guiaPareja(m,modo){
+    const acciones=m.ficha?.acciones||[];
+    const normal=acciones.find(a=>a.tipo==='Combinado');
+    const unido=acciones.find(a=>a.tipo==='Ataque conjunto');
+    const pareja=parejaDeAccion(unido);
+    const nombrePareja=pareja?pareja.nombre+' · '+variant(pareja):unido?.nombre.split('[')[1]?.split(']')[0];
+    return '<details class="guia-pareja"><summary>Ataques combinados'+(nombrePareja?' · '+esc(nombrePareja):' y posición del compañero')+'</summary>'+
+        (normal?'<p>'+enlaceAccion(m,modo,normal.tipo,'Ver combinado normal')+'</p>':'<p>Efecto del combinado de esta variante · Sin verificar.</p>')+
+        (unido?'<p>'+enlaceAccion(m,modo,unido.tipo,'Ver ataque conjunto con '+nombrePareja)+'</p>':'')+reglasPareja()+'</details>';
+}
+function combinadosEquipo(t,modo){
+    const titulares=t.titulares.map(x=>mage.get(x.id));
+    const pares=[titulares.slice(0,2),titulares.slice(2)];
+    function turno(m,otro){
+        const acciones=m.ficha?.acciones||[];
+        const unido=acciones.find(a=>a.tipo==='Ataque conjunto' && parejaDeAccion(a)?.id===otro.id);
+        const a=unido||acciones.find(a=>a.tipo==='Combinado');
+        const etiqueta=m.nombre+' · '+variant(m);
+        return '<li><strong>'+(a?enlaceAccion(m,modo,a.tipo,etiqueta):esc(etiqueta))+'</strong><small>'+
+            (unido?'Ataque conjunto':'Combinado normal')+'</small><p>'+(a?inline(conNivel(a.efecto,1)):'Efecto de esta variante · Sin verificar.')+'</p></li>';
+    }
+    const ajustes=[];
+    for(const [i,m] of titulares.entries()){
+        const unido=m.ficha?.acciones.find(a=>a.tipo==='Ataque conjunto');
+        const pareja=parejaDeAccion(unido);
+        const j=titulares.findIndex(x=>x.id===pareja?.id);
+        if(j<0||Math.floor(i/2)===Math.floor(j/2)||ajustes.some(x=>x.ids.includes(m.id)&&x.ids.includes(pareja.id)))continue;
+        ajustes.push({ids:[m.id,pareja.id],texto:'Coloca juntos a '+enlaceAccion(m,modo,unido.tipo,m.nombre+' · '+variant(m))+' y '+esc(pareja.nombre+' · '+variant(pareja))+' para activar su ataque conjunto.'});
+    }
+    return '<details class="guia-pareja"><summary>Ataques combinados del equipo</summary>'+
+        ajustes.map(x=>'<p><strong>Si cambias el orden</strong> · '+x.texto+'</p>').join('')+
+        '<p>Con el orden de titulares que ves arriba, el efecto a nivel 1 depende de quién inicia el ataque.</p>'+
+        pares.map(([a,b],i)=>'<h3>Plazas '+(i?'3 y 4':'1 y 2')+'</h3><ul class="pareja-turnos">'+turno(a,b)+turno(b,a)+'</ul>').join('')+reglasPareja()+'</details>';
+}
+function sustitutosEquipo(t,modo){
+    return t.titulares.map((plaza,i)=>{
+        const titular=mage.get(plaza.id);
+        const opciones=t.cambios.filter(c=>c.sale===plaza.id);
+        const filas=opciones.map(c=>{
+            const m=mage.get(c.entra);
+            const tipo=c.principal?'Relevo principal':m.rol===titular.rol?'Otra opción del mismo rol':'Cambio de estrategia';
+            return '<article class="team-swap">'+portraitLink(m,modo)+'<div><small>'+tipo+' · '+esc(m.rol)+'</small><p>'+esc(c.motivo)+'</p></div></article>';
+        }).join('');
+        return '<details class="swap-slot"'+(i===0?' open':'')+'><summary><strong>'+esc(plaza.funcion)+'</strong><span>'+esc(titular.nombre)+' · '+esc(variant(titular))+'</span></summary>'+filas+'</details>';
+    }).join('');
+}
 function tituloAccion(a,modo){
     const [title,partner]=a.nombre.split(' · [');
     if(!partner)return esc(title);
@@ -34,19 +92,24 @@ function elegirAccion(indice){
     for(const item of root.querySelectorAll('[data-accion]'))item.setAttribute('aria-pressed',String(item.dataset.accion===indice));
     root.querySelector('[name=accion-kit]').value=indice;
     bloque.innerHTML=detalleAccion(mage.get(parts[1]),q.get('modo')||baseMode,Number(root.querySelector('[name=nivel-kit]').value),indice);
+    const tipo=mage.get(parts[1]).ficha.acciones[indice].tipo;
+    const accion=tipo==='Combinado'?'combinado':tipo==='Ataque conjunto'?'unido':null;
+    history.replaceState(history.state,'',withQuery({accion}));
     bloque.querySelectorAll('[data-efectos]').forEach(ayudasEfecto.decorar);
 }
 function habilidades(m,r){
     let content='<p><strong>Kit completo sin verificar.</strong> '+inline(r['Motivo del puesto'])+'</p>'+source(r['Fuente kit'],'Evidencia de esta variante');
     if(m.ficha){
     const opciones=m.ficha.acciones.map((a,i)=>[String(i),a.tipo+' · '+a.nombre.split(' · [')[0]]);
-    const menu=m.ficha.acciones.map((a,i)=>'<button type="button" data-accion="'+i+'" aria-controls="acciones" aria-pressed="'+(i===0)+'"><small>'+esc(a.tipo)+'</small><span>'+esc(a.nombre.split(' · [')[0])+'</span></button>').join('');
-    content='<div class="skill-desk"><div class="skill-menu" role="group" aria-label="Elegir habilidad">'+menu+'</div><div class="skill-reading"><div class="skill-level"><span>Sin carta propia</span>'+select('accion-kit','Habilidad sin carta',opciones,'0')+controlNivel('nivel-kit',5)+'</div><div id="acciones">'+detalleAccion(m,r['Lámina'],1,0)+'</div></div></div>'+
+    const tipo={combinado:'Combinado',unido:'Ataque conjunto'}[splitRoute().q.get('accion')];
+    const inicial=Math.max(0,m.ficha.acciones.findIndex(a=>a.tipo===tipo));
+    const menu=m.ficha.acciones.map((a,i)=>'<button type="button" data-accion="'+i+'" aria-controls="acciones" aria-pressed="'+(i===inicial)+'"><small>'+esc(a.tipo)+'</small><span>'+esc(a.nombre.split(' · [')[0])+'</span></button>').join('');
+    content='<div class="skill-desk"><div class="skill-menu" role="group" aria-label="Elegir habilidad">'+menu+'</div><div class="skill-reading"><div class="skill-level"><span>Sin carta propia</span>'+select('accion-kit','Habilidad sin carta',opciones,String(inicial))+controlNivel('nivel-kit',5)+'</div><div id="acciones">'+detalleAccion(m,r['Lámina'],1,inicial)+'</div></div></div>'+
     (m.ficha.nota?'<p class="versionnote">'+inline(m.ficha.nota)+'</p>':'')+
     (m.ficha.hitos.length?'<details><summary>Pasivas de mejora y trascendencia</summary><dl class="milestones">'+m.ficha.hitos.map(([h,via,desc])=>'<dt>'+esc(via)+' · '+esc(h)+'</dt><dd><span data-efectos>'+inline(desc)+'</span>'+glosarioCombate(desc)+'</dd>').join('')+'</dl></details>':'')+
     '<details><summary>Cómo leer el escalado</summary><p>El total suma los impactos antes de aplicar defensa y críticos. En las acciones de apoyo, consulta el efecto para saber si infligen daño. Cuando Hideout publica una sola cifra, la progresión entre niveles queda sin verificar.</p></details>'+source(m.ficha.fuente,'Habilidades de la variante')+' · '+source(reglasCombate,'Reglas de combate');
     }
-    return '<section id="bloque-kit" class="combat-section">'+sectionTitle('Habilidades y efectos')+content+'</section>';
+    return '<section id="bloque-kit" class="combat-section">'+sectionTitle('Habilidades y efectos')+guiaPareja(m,r['Lámina'])+content+'</section>';
 }
 function cifrasPerfil(m,etapa){
     return Object.entries(m.ficha.stats[etapa]).map(([stat,val])=>'<div><dt>'+esc(stat)+'</dt><dd>'+esc(formaNumero(val))+'</dd></div>').join('');

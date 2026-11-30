@@ -1,4 +1,17 @@
 /* Plantel y fichas de combate */
+.set-icon{display:inline-block;width:1.45em;height:1.45em;object-fit:contain;vertical-align:-.38em;margin-inline-end:.36em}
+.option-symbol .set-icon,.current-symbol .set-icon{width:24px;height:24px;margin:0}
+.swap-slot>summary{padding-block:10px;min-height:44px;line-height:1.45}
+.swap-slot>summary>span{display:block;margin-inline-start:1.15em;color:var(--dim);font-weight:500}
+.swap-slot .team-swap{margin-inline-start:1.15em}
+.guia-pareja{margin-block:10px 18px}
+.guia-pareja>summary{min-height:44px;align-content:center}
+.guia-pareja p{max-width:68ch}
+.guia-pareja h3{margin-block:18px 6px}
+.pareja-turnos{list-style:none;padding:0;margin:0}
+.pareja-turnos li{padding:8px 0;border-top:1px solid var(--line)}
+.pareja-turnos small{display:block;color:var(--dim)}
+.pareja-turnos li p{margin:4px 0}
 .launch-rewards{width:min(100%,44rem);margin:8px 0 16px;border-collapse:collapse;line-height:1.35}
 .launch-rewards caption{text-align:left;color:var(--dim);font-size:14px;padding-bottom:8px}
 .launch-rewards :is(th,td){padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}

@@ -8,8 +8,16 @@ function buildDeModo(b,enfoque){
 function buildDeRuta(q){
     return buildDeModo(builds.find(x=>x.id===q.get('build')),q.get('enfoque'));
 }
+function iconoSet(s){
+    if(!Object.hasOwn(CLAN.setsFarmeo,s))return '';
+    const slug=s.toLowerCase().replaceAll("'","").replace(/[^a-z0-9]+/g,'-');
+    return '<img class="set-icon" alt="" width="24" height="24" src="assets/sets/'+slug+'.webp">';
+}
+function rotuloSet(s){
+    return iconoSet(s)+esc(s);
+}
 function nombreSet(s,grado='R'){
-    return '<button type="button" class="set-consulta" data-conjunto="'+esc(s)+'" data-grado="'+esc(grado)+'">'+esc(s)+'</button>';
+    return '<button type="button" class="set-consulta" data-conjunto="'+esc(s)+'" data-grado="'+esc(grado)+'">'+rotuloSet(s)+'</button>';
 }
 function textoConSets(texto){
     const nombres=Object.keys(CLAN.setsFarmeo);
@@ -33,7 +41,7 @@ function ayudaPieza(b,p,grado,nivel,cantidad){
         '<strong class="tip-name">'+esc(p.objeto)+'</strong><div class="tip-main"><span>Principal recomendada</span><b>'+esc(info.principal)+'</b></div>'+
         '<p class="tip-roll">'+esc(alternativa)+info.lineas+' '+(info.lineas===1?'substat aleatoria disponible.':'substats aleatorias disponibles.')+'</p>'+
         '<p><b>Substats a buscar</b><br>'+esc(stats(b.substats).replace(/\s*>\s*/g,' → ').replace(/\.$/,''))+'</p>'+
-        '<strong class="tip-set">'+esc(p.set)+'</strong>'+
+        '<strong class="tip-set">'+rotuloSet(p.set)+'</strong>'+
         Object.entries(bonos).map(([umbral,texto])=>'<div class="tip-bonus"><b>'+umbral+' piezas · '+(cantidad>=Number(umbral)?'Activo':'Faltan '+(Number(umbral)-cantidad))+'</b><span>'+esc(texto)+'</span></div>').join('');
 }
 function controlesEquipo(b,grado,nivel){
