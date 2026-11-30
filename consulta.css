@@ -1,4 +1,15 @@
 /* Plantel y fichas de combate */
+.headtools .recomendar{color:var(--paper);background:var(--wine);border-color:var(--wine);font-weight:650;padding-inline:14px}
+.informe-orden{margin-block:24px;padding:18px clamp(14px,2vw,26px);border-block:1px solid var(--line);background:var(--surface)}
+.informe-orden h2{margin:0;scroll-margin-top:1rem}
+.informe-orden>p{margin:6px 0 15px;max-width:76ch}
+.parejas-elegidas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,4vw,48px)}
+.parejas-elegidas article{border-top:1px solid var(--line);padding-top:10px}
+.parejas-elegidas small{color:var(--dim)}
+.parejas-elegidas h3{font:600 1.12rem/1.4 var(--serif);margin:5px 0;overflow-wrap:anywhere}
+.parejas-elegidas p{margin:5px 0;max-width:64ch}
+.informe-orden details{margin-top:14px}
+@media(max-width:720px){.parejas-elegidas{grid-template-columns:1fr;gap:12px}}
 .cabecera-plaza{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .cabecera-plaza>span{color:var(--dim);font-weight:650;font-size:.85rem}
 .cabecera-plaza select{width:8.3rem;min-width:0;min-height:44px;padding:4px 6px;color:var(--wine);background-color:var(--surface);border:1px solid var(--line);font:inherit;font-size:.88rem}

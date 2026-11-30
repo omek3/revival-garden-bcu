@@ -29,17 +29,18 @@ function selectorPlaza(t,ids,i){
 function actualizarFormacion(params,selector,mensaje){
     const abiertos=new Set([...root.querySelectorAll('.swap-slot[open]')].map(d=>d.dataset.titular));
     const parejas=root.querySelector('.guia-pareja').open;
-    navigate(withQuery(params),false,true);
+    const url=withQuery(params);
+    if(url!==location.hash)navigate(url,false,true);
     root.querySelectorAll('.swap-slot').forEach(d=>d.open=abiertos.has(d.dataset.titular));
     root.querySelector('.guia-pareja').open=parejas;
     const foco=root.querySelector(selector);
     foco.focus({preventScroll:true});
-    foco.scrollIntoView({block:'nearest'});
+    foco.scrollIntoView({block:selector==='#resultado-orden'?'start':'nearest'});
     root.querySelector('.aviso-equipo').textContent=mensaje;
 }
 function cambiarPlaza(control,indice,id){
     if(indice===null){
-        actualizarFormacion({grupo:null,orden:null},'[data-plaza="0"]','Formación recomendada restaurada.');
+        actualizarFormacion({grupo:null,orden:null,consejo:null},'[data-plaza="0"]','Formación recomendada restaurada.');
         return;
     }
     const {parts,q}=splitRoute(),t=teams.find(t=>t.modo===parts[1]);
@@ -49,7 +50,7 @@ function cambiarPlaza(control,indice,id){
     ids[origen]=id;
     const grupo=ids.some((id,i)=>id!==base[i])?ids.join(','):null;
     const foco=control.hasAttribute('data-alinear')?'.swap-slot[data-titular="'+base[origen]+'"] summary':'[data-plaza="'+indice+'"]';
-    actualizarFormacion({grupo},foco,mage.get(id).nombre+' en la plaza '+(indice+1)+'. Parejas y plan de combate actualizados.');
+    actualizarFormacion({grupo,consejo:null},foco,mage.get(id).nombre+' en la plaza '+(indice+1)+'. Parejas y plan de combate actualizados.');
 }
 function intercambiarPlazas(desde,hasta){
     const {parts,q}=splitRoute(),t=teams.find(t=>t.modo===parts[1]);
@@ -58,7 +59,7 @@ function intercambiarPlazas(desde,hasta){
     const mago=mage.get(ids[orden[desde]]),otro=mage.get(ids[orden[hasta]]);
     [orden[desde],orden[hasta]]=[orden[hasta],orden[desde]];
     const valor=orden.map(i=>i+1).join('');
-    actualizarFormacion({orden:valor==='1234'?null:valor},'[data-mover="'+hasta+'"]',
+    actualizarFormacion({orden:valor==='1234'?null:valor,consejo:null},'[data-mover="'+hasta+'"]',
         mago.nombre+' en la plaza '+(hasta+1)+' y '+otro.nombre+' en la plaza '+(desde+1)+'. Parejas y estrategia actualizadas.');
 }
 function accionPareja(m,otro){
@@ -135,7 +136,7 @@ function indicacionTurno(m,grupo,modo){
     if(jefe && m.id==='101004')return 'Ataca al jefe con la habilidad 2 mientras tengas un beneficio activo para añadir otro golpe.';
     return jugadaMago[m.id];
 }
-function planFormacion(grupo,modo){
+function planFormacion(grupo,modo,conInforme=false){
     const fases=[['Preparación',['Apoyo','Debilitador']],['Daño',['Atacante']],['Protección y curación',['Defensor','Sanador']]];
     const plan=fases.map(([titulo,roles])=>{
         const magos=grupo.filter(m=>roles.includes(m.rol));
@@ -144,6 +145,7 @@ function planFormacion(grupo,modo){
     }).join('');
     const auto=modo==='arena-defensa'?'<p>En defensa, la IA elige habilidades y objetivos. Estas son las funciones que aporta tu alineación.</p>':'';
     const cura=grupo.some(m=>m.rol==='Sanador')?'':'<p class="caption">Juegas sin sanador. Si el daño recibido se acumula entre turnos, recupera una plaza de curación.</p>';
+    if(conInforme)return '<div class="plan-activo">'+auto+plan+cura+'</div>';
     const pares=grupo.flatMap((m,i)=>{
         const otro=grupo[i%2===0?i+1:i-1],a=accionPareja(m,otro);
         return a?[{m,otro,a}]:[];
