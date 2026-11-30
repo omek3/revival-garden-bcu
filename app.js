@@ -250,7 +250,7 @@ function render(){
     root.querySelectorAll('[data-efectos]').forEach(ayudasEfecto.decorar);
     const active=page==='personaje'?'plantel':page;
     document.querySelectorAll('nav a').forEach(a=>{if(a.hash.slice(1).split('/')[0]===active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-    document.title=(page==='inicio'?'Guías del clan':root.querySelector('h1')?.textContent||'Guías')+' · Black Clover: Undead | gacha-garden-bcu';
+    document.title=(page==='inicio'?'Guías del clan':root.querySelector('h1')?.textContent||'Guías')+' · Black Clover: Undead | revival-garden-bcu';
 }
 function withQuery(params){
     const {parts,q}=splitRoute();for(const [k,v] of Object.entries(params)){if(v)q.set(k,v);else q.delete(k)}
