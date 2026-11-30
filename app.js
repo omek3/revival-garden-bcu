@@ -147,13 +147,15 @@ function tiers(mode,q){
 }
 function plates(items){return '<section class="plates">'+sectionTitle('Láminas originales')+'<div>'+items.join('')+'</div></section>'}
 function equipment(mode,q){
-    const t=teams.find(x=>x.modo===mode.id);
-    const ids=alineacion(t,q.get('grupo')),grupo=ids.map(id=>mage.get(id));
-    const personalizada=ids.some((id,i)=>id!==t.titulares[i].id);
+    const original=teams.find(x=>x.modo===mode.id);
+    const elegidos=alineacion(original,q.get('grupo')),orden=ordenFormacion(q.get('orden'));
+    const ids=orden.map(i=>elegidos[i]),grupo=ids.map(id=>mage.get(id));
+    const t={...original,titulares:orden.map(i=>original.titulares[i])};
+    const personalizada=ids.some((id,i)=>id!==original.titulares[i].id);
     const tarjetas=grupo.map((m,i)=>{
         const plaza=t.titulares[i];
         const motivo=personalizada?'':('<p>'+inline(plaza.motivo)+'</p>');
-        return '<article>'+portraitLink(m,mode.id)+role(m)+motivo+selectorPlaza(t,ids,i)+'</article>';
+        return '<article>'+cabeceraPlaza(grupo,i)+portraitLink(m,mode.id)+role(m)+motivo+selectorPlaza(t,ids,i)+'</article>';
     }).join('');
     const estrategia=personalizada?planFormacion(grupo,mode.id):'<p>'+inline(t.como_jugar)+'</p>'+(tacticasPareja[mode.id].portada?consejoEquipo(mode.id):'');
     const evidencia='<details><summary>'+(personalizada?'Equipo recomendado · ':'')+esc(t.tipo_evidencia)+'</summary><p>'+inline(t.evidencia)+'</p>'+source(t.fuente_equipos,'Composiciones de referencia')+'</details>';
@@ -376,6 +378,7 @@ root.addEventListener('focusout',e=>{
 });
 root.addEventListener('change',e=>{
     const el=e.target;
+    if(el.matches('[data-mover]')){if(el.value!=='')intercambiarPlazas(Number(el.dataset.mover),Number(el.value));return}
     if(el.matches('[data-plaza]')){cambiarPlaza(el,Number(el.dataset.plaza),el.value);return}
     if(el.matches('.filter-control select'))el.previousElementSibling.innerHTML=filterSymbol(el.name,el.value);
     if(['pieza-lista','hasta','min','orden'].includes(el.name)){

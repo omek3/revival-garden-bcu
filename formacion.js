@@ -9,33 +9,57 @@ function alineacion(t,valor){
     const ids=valor?.split(',');
     return ids?.length===4 && new Set(ids).size===4 && ids.every((id,i)=>candidatos(t,i).includes(id))?ids:base;
 }
+function ordenFormacion(valor){
+    if(!/^[1-4]{4}$/.test(valor)||new Set(valor).size!==4)return [0,1,2,3];
+    return Array.from(valor,n=>Number(n)-1);
+}
+function cabeceraPlaza(grupo,i){
+    const opciones=grupo.map((otro,j)=>i===j?'':'<option value="'+j+'">Plaza '+(j+1)+' · '+esc(otro.nombre+' · '+variant(otro))+'</option>').join('');
+    return '<div class="cabecera-plaza"><span>Plaza '+(i+1)+'</span><select data-mover="'+i+'" aria-label="'+
+        esc('Intercambiar a '+grupo[i].nombre+' de la plaza '+(i+1))+'"><option value="">Intercambiar</option>'+opciones+'</select></div>';
+}
 function selectorPlaza(t,ids,i){
     const opciones=candidatos(t,i).map(id=>{
         const m=mage.get(id),ocupada=id!==ids[i] && ids.includes(id);
         return '<option value="'+id+'"'+(id===ids[i]?' selected':'')+(ocupada?' disabled':'')+'>'+
             esc(m.nombre+' · '+variant(m)+(ocupada?' · Ya en la formación':''))+'</option>';
     }).join('');
-    return '<label class="elegir-plaza"><span>Cambiar mago · Plaza '+(i+1)+'</span><select data-plaza="'+i+'">'+opciones+'</select></label>';
+    return '<label class="elegir-plaza"><span>Cambiar mago</span><select data-plaza="'+i+'" aria-label="Cambiar mago · Plaza '+(i+1)+'">'+opciones+'</select></label>';
 }
-function cambiarPlaza(control,indice,id){
-    const {parts,q}=splitRoute(),t=teams.find(t=>t.modo===parts[1]);
-    const base=t.titulares.map(p=>p.id),ids=alineacion(t,q.get('grupo'));
-    if(indice!==null){
-        if(!candidatos(t,indice).includes(id)||ids.some((otro,j)=>j!==indice&&otro===id))return;
-        ids[indice]=id;
-    }
-    const grupo=indice!==null && ids.some((id,i)=>id!==base[i])?ids.join(','):null;
-    const abiertos=[...root.querySelectorAll('.swap-slot')].map(d=>d.open);
+function actualizarFormacion(params,selector,mensaje){
+    const abiertos=new Set([...root.querySelectorAll('.swap-slot[open]')].map(d=>d.dataset.titular));
     const parejas=root.querySelector('.guia-pareja').open;
-    const desdeOpciones=control.hasAttribute('data-alinear');
-    navigate(withQuery({grupo}),false,true);
-    root.querySelectorAll('.swap-slot').forEach((d,i)=>d.open=abiertos[i]);
+    navigate(withQuery(params),false,true);
+    root.querySelectorAll('.swap-slot').forEach(d=>d.open=abiertos.has(d.dataset.titular));
     root.querySelector('.guia-pareja').open=parejas;
-    const foco=desdeOpciones?root.querySelectorAll('.swap-slot summary')[indice]:root.querySelector('[data-plaza="'+(indice??0)+'"]');
+    const foco=root.querySelector(selector);
     foco.focus({preventScroll:true});
     foco.scrollIntoView({block:'nearest'});
-    root.querySelector('.aviso-equipo').textContent=indice===null?'Formación recomendada restaurada.':
-        mage.get(id).nombre+' en la plaza '+(indice+1)+'. Parejas y plan de combate actualizados.';
+    root.querySelector('.aviso-equipo').textContent=mensaje;
+}
+function cambiarPlaza(control,indice,id){
+    if(indice===null){
+        actualizarFormacion({grupo:null,orden:null},'[data-plaza="0"]','Formación recomendada restaurada.');
+        return;
+    }
+    const {parts,q}=splitRoute(),t=teams.find(t=>t.modo===parts[1]);
+    const origen=ordenFormacion(q.get('orden'))[indice];
+    const base=t.titulares.map(p=>p.id),ids=alineacion(t,q.get('grupo'));
+    if(!candidatos(t,origen).includes(id)||ids.some((otro,j)=>j!==origen&&otro===id))return;
+    ids[origen]=id;
+    const grupo=ids.some((id,i)=>id!==base[i])?ids.join(','):null;
+    const foco=control.hasAttribute('data-alinear')?'.swap-slot[data-titular="'+base[origen]+'"] summary':'[data-plaza="'+indice+'"]';
+    actualizarFormacion({grupo},foco,mage.get(id).nombre+' en la plaza '+(indice+1)+'. Parejas y plan de combate actualizados.');
+}
+function intercambiarPlazas(desde,hasta){
+    const {parts,q}=splitRoute(),t=teams.find(t=>t.modo===parts[1]);
+    const orden=ordenFormacion(q.get('orden')),ids=alineacion(t,q.get('grupo'));
+    if(!orden.includes(desde)||!orden.includes(hasta)||desde===hasta)return;
+    const mago=mage.get(ids[orden[desde]]),otro=mage.get(ids[orden[hasta]]);
+    [orden[desde],orden[hasta]]=[orden[hasta],orden[desde]];
+    const valor=orden.map(i=>i+1).join('');
+    actualizarFormacion({orden:valor==='1234'?null:valor},'[data-mover="'+hasta+'"]',
+        mago.nombre+' en la plaza '+(hasta+1)+' y '+otro.nombre+' en la plaza '+(desde+1)+'. Parejas y estrategia actualizadas.');
 }
 function accionPareja(m,otro){
     const acciones=m.ficha?.acciones||[];
@@ -124,9 +148,13 @@ function planFormacion(grupo,modo){
         const otro=grupo[i%2===0?i+1:i-1],a=accionPareja(m,otro);
         return a?[{m,otro,a}]:[];
     });
-    const conjuntos=pares.filter(p=>p.a.tipo==='Ataque conjunto');
-    const opciones=conjuntos.length?conjuntos:[pares.find(p=>['100102','100502','109101','123601'].includes(p.m.id))||pares[0]].filter(Boolean);
-    const consejo=opciones.map(({m,otro,a})=>'<p>'+enlaceAccion(m,modo,a.tipo,m.nombre+' · '+variant(m))+' con '+esc(otro.nombre+' · '+variant(otro))+'. '+
-        esc((a.tipo==='Ataque conjunto'?usoConjunto:usoCombinado)[m.id])+'</p>').join('');
-    return '<div class="plan-activo">'+auto+plan+cura+'<aside class="turno-clave"><strong>'+ (conjuntos.length?'Ataque conjunto disponible':'Cuándo usar el combinado')+'</strong>'+consejo+'</aside></div>';
+    const consejo=[0,2].map(i=>{
+        const opciones=pares.filter(p=>p.m===grupo[i]||p.m===grupo[i+1]);
+        const conjuntos=opciones.filter(p=>p.a.tipo==='Ataque conjunto');
+        const recomendadas=conjuntos.length?conjuntos:[opciones.find(p=>['100102','100502','109101','123601'].includes(p.m.id))||opciones[0]].filter(Boolean);
+        return '<h3>Plazas '+(i+1)+' y '+(i+2)+' · '+(conjuntos.length?'Ataque conjunto':'Combinado normal')+'</h3>'+
+            recomendadas.map(({m,otro,a})=>'<p>'+enlaceAccion(m,modo,a.tipo,m.nombre+' · '+variant(m))+' con '+esc(otro.nombre+' · '+variant(otro))+'. '+
+            esc((a.tipo==='Ataque conjunto'?usoConjunto:usoCombinado)[m.id])+'</p>').join('');
+    }).join('');
+    return '<div class="plan-activo">'+auto+plan+cura+'<aside class="turno-clave"><strong>Cuándo usar el combinado</strong>'+consejo+'</aside></div>';
 }

@@ -1,4 +1,8 @@
 /* Plantel y fichas de combate */
+.cabecera-plaza{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.cabecera-plaza>span{color:var(--dim);font-weight:650;font-size:.85rem}
+.cabecera-plaza select{width:8.3rem;min-width:0;min-height:44px;padding:4px 6px;color:var(--wine);background-color:var(--surface);border:1px solid var(--line);font:inherit;font-size:.88rem}
+.turno-clave h3{font-family:inherit;font-size:1rem;margin:.9em 0 .2em}
 .lineup article:has(.elegir-plaza){display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 .elegir-plaza{display:grid;gap:4px;margin-top:auto;padding-top:12px;width:100%;font-size:.82rem;color:var(--dim)}
 .elegir-plaza select{max-width:100%;min-width:0;width:100%;min-height:44px;text-overflow:ellipsis}

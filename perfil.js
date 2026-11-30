@@ -91,7 +91,7 @@ function sustitutosEquipo(t,modo,ids,personalizada){
                 '<button type="button" class="alinear" data-alinear="'+m.id+'" data-indice="'+i+'"'+(puesta>=0?' disabled':'')+'>'+texto+'</button></div></article>';
         }).join('');
         const actual=mage.get(ids[i]);
-        return '<details class="swap-slot"'+(i===0?' open':'')+'><summary><strong>'+esc(ids[i]===titular.id?plaza.funcion:actual.rol)+' · Plaza '+(i+1)+'</strong><span>'+esc(actual.nombre)+' · '+esc(variant(actual))+'</span></summary>'+filas+'</details>';
+        return '<details class="swap-slot" data-titular="'+esc(titular.id)+'"'+(i===0?' open':'')+'><summary><strong>'+esc(ids[i]===titular.id?plaza.funcion:actual.rol)+' · Plaza '+(i+1)+'</strong><span>'+esc(actual.nombre)+' · '+esc(variant(actual))+'</span></summary>'+filas+'</details>';
     }).join('');
 }
 function tituloAccion(a,modo){
