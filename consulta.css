@@ -340,3 +340,14 @@ input::placeholder{color:var(--dim);opacity:1}
 .especial-opciones button{display:block;width:100%;min-height:38px;padding:6px 10px;text-align:left;color:inherit;background:none;border:0}
 .especial-opciones button[aria-pressed=true]{font-weight:700;color:var(--wine)}
 .especial-opciones button:is(:hover,:focus-visible){outline:2px solid var(--wine);outline-offset:-2px;background:var(--paper)}
+.tier-filters{grid-template-columns:minmax(210px,1.5fr) minmax(210px,1.5fr) minmax(106px,.7fr) minmax(140px,1fr) minmax(160px,1fr);align-items:end}
+@media(min-width:641px) and (max-width:1000px){
+  .tier-filters{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .tier-filters>.field{grid-column:span 3}
+  .tier-filters .morefilters>.field{grid-column:span 2}
+}
+@media(max-width:640px){
+  .tier-filters{grid-template-columns:minmax(0,1fr) auto}
+  .tier-filters>.field:first-child{grid-column:1/-1}
+  .tier-filters .filterswitch{padding-inline:12px}
+}

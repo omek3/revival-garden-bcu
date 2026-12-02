@@ -117,7 +117,7 @@ const back=()=>'<button class="back" data-back>← Volver</button>';
 function sectionTitle(t,info=''){return '<div class="sectiontitle"><h2>'+t+'</h2>'+info+'</div>'}
 function kickerline(s){return '<span class="metaline">'+esc(s)+'</span>'}
 function searchField(value=''){
-    return '<label class="field"><span>Buscar personaje</span><span class="searchbox">'+icon('search')+'<input type="search" autocomplete="off" name="buscar" value="'+esc(value)+'" placeholder="Nombre o variante, p. ej. Yami"></span></label>';
+    return '<label class="field" for="buscar-personaje"><span>Buscar personaje</span><span class="searchbox">'+icon('search')+'<input type="search" autocomplete="off" id="buscar-personaje" name="buscar" value="'+esc(value)+'" placeholder="Nombre o variante, p. ej. Yami"></span></label>';
 }
 function matches(m,search){
     const key=norm([m.nombre,m.variante,m.variante_es,variant(m),color(m),m.afinidad,m.rareza].join(' '));
@@ -138,12 +138,27 @@ function home(mode,q){
     '<section>'+sectionTitle('Equipo recomendado',icon('swords'))+'<p class="goal">'+inline(team.objetivo)+'</p><div class="squadstrip">'+team.titulares.map(x=>{const m=mage.get(x.id);return '<a href="'+charLink(m.id,mode.id)+'">'+face(m)+'<strong>'+esc(m.nombre.split(' ')[0])+'</strong><small>'+esc(clean(m.rol))+'</small></a>'}).join('')+'</div>'+button(modeLink('equipos',mode.id),'Ver equipo y sustitutos','textlink')+'</section></div>'+
     '<section class="featured">'+sectionTitle('Builds de lanzamiento',button('#plantel?build=1','Ver las 28 builds','textlink'))+'<div class="featuregrid">'+[['100502','academy-yami-1'],['103202','academy-mimosa-1'],['100102','academy-asta-0']].map(([id,art])=>{const m=mage.get(id);return '<a class="feature '+color(m)+'" href="'+charLink(id,mode.id)+'"><div><small>'+esc(m.afinidad)+' · '+esc(m.rareza)+'</small><h3>'+esc(m.nombre.split(' ')[0])+'</h3><span>'+esc(variant(m))+' ↗</span></div><img loading="lazy" src="assets/'+art+'.png" alt=""></a>'}).join('')+'</div></section>';
 }
+function filasDeTier(mode,q){
+    const buscar=q.get('buscar')||'', tier=q.get('tier'), rol=q.get('rol'), atributo=q.get('afinidad');
+    return rows.filter(r=>{
+        if(r['Lámina']!==mode.id || (tier && r.Tier!==tier))return false;
+        const m=mage.get(r.ID);
+        return (!rol || clean(m.rol)===rol) && (!atributo || m.afinidad===atributo) && (!buscar || matches(m,buscar));
+    });
+}
+function listaDeTier(filtered,mode){
+    return filtered.length?'<div class="ranklabels" aria-hidden="true"><span>Tier</span><span>Personaje y variante</span><span>Rol y atributo</span><span>Motivo del puesto</span></div><div class="ranking">'+groupOrder.map(g=>filtered.filter(r=>r.Tier===g).map(r=>{const m=mage.get(r.ID);return '<article class="rankrow">'+grade(g,true)+portraitLink(m,mode.id)+role(m)+'<p>'+inline(r['Motivo del puesto'])+'</p></article>'}).join('')).join('')+'</div>':'<p>Sin coincidencias. Prueba con otro nombre o cambia los filtros. '+button(modeLink('tiers',mode.id),'Limpiar filtros','textlink')+'</p>';
+}
+function recuentoTier(total){
+    return total+' de '+members.length+' variantes';
+}
 function tiers(mode,q){
-    const filtered=rows.filter(r=>r['Lámina']===mode.id&&(!q.get('tier')||q.get('tier')===r.Tier)&&(!q.get('rol')||q.get('rol')===clean(mage.get(r.ID).rol))&&(!q.get('afinidad')||q.get('afinidad')===mage.get(r.ID).afinidad));
-    return '<header class="pagetop"><h1>Tier lists</h1>'+button(modeLink('equipos',mode.id),'Equipo de este modo')+'</header><p class="intro">Clasificación provisional del 28 nov 2026. Una copia base, cero duplicados y sin carta propia.</p><div class="filters">'+chooseMode(mode.id)+'<button type="button" class="filterswitch" aria-controls="extra" aria-expanded="'+Boolean(q.get('tier')||q.get('rol')||q.get('afinidad'))+'">'+filterGlyph('sliders')+'Filtros'+(q.get('tier')||q.get('rol')||q.get('afinidad')?' activos':'')+'</button><div id="extra" class="morefilters '+(q.get('tier')||q.get('rol')||q.get('afinidad')?'open':'')+'">'+select('tier','Tier',groupOrder.map(g=>[g,clean(g)]),q.get('tier'),'Todos')+select('afinidad','Atributo',['Poder','Técnica','Sentido'].map(v=>[v,v]),q.get('afinidad'),'Todos')+select('rol','Rol',unique(members.map(m=>clean(m.rol))).sort().map(v=>[v,v]),q.get('rol'),'Todos')+'</div></div>'+
-    sectionTitle(esc(mode.nombre),'<div class="headtools">'+kickerline(filtered.length+' de 44 variantes')+share()+'</div>')+'<p class="intro">'+esc(rows.find(r=>r['Lámina']===mode.id)['Criterio de modo'])+'</p>'+
-    (filtered.length?'<div class="ranklabels" aria-hidden="true"><span>Tier</span><span>Personaje y variante</span><span>Rol y atributo</span><span>Motivo del puesto</span></div><div class="ranking">'+groupOrder.map(g=>filtered.filter(r=>r.Tier===g).map(r=>{const m=mage.get(r.ID);return '<article class="rankrow">'+grade(g,true)+portraitLink(m,mode.id)+role(m)+'<p>'+inline(r['Motivo del puesto'])+'</p></article>'}).join('')).join('')+'</div>':'<p>Sin coincidencias. '+button(modeLink('tiers',mode.id),'Limpiar filtros','textlink')+'</p>')+
-    plates(mode.tier_png.map((path,i)=>zoom(path,mode.nombre+' · página '+(i+1)))) ;
+    const filtered=filasDeTier(mode,q);
+    const extra=q.get('tier')||q.get('rol')||q.get('afinidad');
+    return '<header class="pagetop"><h1>Tier lists</h1>'+button(modeLink('equipos',mode.id),'Equipo de este modo')+'</header><p class="intro">Clasificación provisional del 28 nov 2026. Una copia base, cero duplicados y sin carta propia.</p><div class="filters tier-filters">'+searchField(q.get('buscar')||'')+chooseMode(mode.id)+'<button type="button" class="filterswitch" aria-controls="extra" aria-expanded="'+Boolean(extra)+'">'+filterGlyph('sliders')+'Filtros'+(extra?' activos':'')+'</button><div id="extra" class="morefilters '+(extra?'open':'')+'">'+select('tier','Tier',groupOrder.map(g=>[g,clean(g)]),q.get('tier'),'Todos')+select('afinidad','Atributo',['Poder','Técnica','Sentido'].map(v=>[v,v]),q.get('afinidad'),'Todos')+select('rol','Rol',unique(members.map(m=>clean(m.rol))).sort().map(v=>[v,v]),q.get('rol'),'Todos')+'</div></div>'+
+    sectionTitle(esc(mode.nombre),'<div class="headtools"><span class="metaline" id="tier-count" role="status" aria-atomic="true">'+recuentoTier(filtered.length)+'</span>'+share()+'</div>')+'<p class="intro">'+esc(rows.find(r=>r['Lámina']===mode.id)['Criterio de modo'])+'</p>'+
+    '<div id="tier-results">'+listaDeTier(filtered,mode)+'</div>'+
+    plates(mode.tier_png.map((path,i)=>zoom(path,mode.nombre+' · página '+(i+1))));
 }
 function plates(items){return '<section class="plates">'+sectionTitle('Láminas originales')+'<div>'+items.join('')+'</div></section>'}
 function equipment(mode,q){
@@ -485,9 +500,13 @@ root.addEventListener('change',e=>{
 root.addEventListener('input',e=>{
     if(e.target.name!=='buscar')return;
     history.replaceState({...history.state,y:scrollY},'',withQuery({buscar:e.target.value}));
-    const {parts:[page],q}=splitRoute();
+    const {parts:[page,id],q}=splitRoute();
     if(page==='inicio')document.querySelector('#hits').innerHTML=quickHits(e.target.value,q.get('modo')||baseMode);
-    else document.querySelector('#rosterlist').innerHTML=rosterList(rosterMatches(q));
+    else if(page==='tiers'){
+        const mode=modeBy(id), filtered=filasDeTier(mode,q);
+        document.querySelector('#tier-results').innerHTML=listaDeTier(filtered,mode);
+        document.querySelector('#tier-count').textContent=recuentoTier(filtered.length);
+    }else if(page==='plantel')document.querySelector('#rosterlist').innerHTML=rosterList(rosterMatches(q));
 });
 window.addEventListener('popstate',()=>{const y=history.state?.y||0;render();requestAnimationFrame(()=>window.scrollTo(0,y))});
 document.querySelector('dialog').addEventListener('close',()=>document.querySelector('#lamina')?.remove());
