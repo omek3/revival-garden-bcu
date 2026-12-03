@@ -364,3 +364,6 @@ input::placeholder{color:var(--dim);opacity:1}
   .talento-ramas{grid-template-columns:1fr;gap:0}
   .talento-ramas section{padding-block:12px}
 }
+.build-controls{display:flex;flex-wrap:wrap;gap:12px;max-width:100%}
+.sectiontitle:has(.build-controls){flex-wrap:wrap;gap:12px}
+.build-controls .field{min-width:0}

@@ -29,8 +29,10 @@
     }
     function elegir(id) {
         const b=builds.find(x=>x.id===id);
-        const enfoque=splitRoute().q.get('enfoque')==='pvp'?'pvp':'pve';
-        const destino=b?rutaPersonaje(b,new URLSearchParams({enfoque})):rutaFarmeo('equipo-poder');
+        const {q}=splitRoute();
+        const params=new URLSearchParams({enfoque:q.get('enfoque')==='pvp'?'pvp':'pve'});
+        if(q.get('etapa')==='superior')params.set('etapa','superior');
+        const destino=b?rutaPersonaje(b,params):rutaFarmeo('equipo-poder');
         if(id===splitRoute().q.get('build')){cerrar();campo().value='';}
         else navigate(destino,false,true);
         devolverFoco=true;campo().focus({preventScroll:true});devolverFoco=false;

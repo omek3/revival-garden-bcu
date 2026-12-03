@@ -224,12 +224,14 @@ function buildView(b){
     if(!b)return '<div class="notice"><strong>Build pendiente</strong><p>La colección cubre las variantes con tier A o S en algún modo. Consulta la pestaña «Tier e inversión» para ver cómo se ha valorado este personaje.</p></div>';
     const q=splitRoute().q;
     const enfoque=['pvp','pve'].includes(q.get('enfoque'))?q.get('enfoque'):q.get('modo')?.startsWith('arena-')?'pvp':'pve';
-    const variante=buildDeModo(b,enfoque),ajuste=b.ajustes[enfoque==='pvp'?'Arena':'PvE'];
-    const control=select('enfoque','Build para',[['pvp','PvP · Arena'],['pve','PvE']],enfoque);
-    return '<section>'+sectionTitle('Build de primera semana',control)+cartaDestacada(b)+
+    const variante=buildDeModo(b,enfoque,q.get('etapa')),ajuste=b.ajustes[enfoque==='pvp'?'Arena':'PvE'];
+    const control='<div class="build-controls">'+select('enfoque','Build para',[['pvp','PvP · Arena'],['pve','PvE']],enfoque)+selectorEtapa(variante)+'</div>';
+    return '<section>'+sectionTitle(variante.avanzado?'Build desde el piso 10':'Build de primera semana',control)+
+        (variante.avanzado?'<p>'+textoConSets(variante.avanzado.motivo)+'</p><p class="caption">Propuesta basada en los bonos de set. Compara tus stats finales antes del cambio. Una pieza superior SSR a +0 puede rendir menos que tu normal LR mejorada.</p>':'')+cartaDestacada(b)+
         '<div class="gear-sheet" data-build="'+esc(b.id)+'" data-enfoque="'+enfoque+'">'+equipoBuild(variante)+'</div>'+
         '<section class="mode-advice"><h3>Cuándo usar esta configuración</h3><p>'+textoConSets(ajuste.cuando)+'</p></section>'+
-        '<details><summary>Comparar los ajustes de PvP y PvE</summary><div class="twocol adjustments">'+Object.entries(b.ajustes).map(([k,a])=>'<section><h3>'+esc(k)+'</h3><p>'+textoConSets(a.cambio)+'</p><p>'+textoConSets(a.prioridad)+'</p><p>'+textoConSets(a.cuando)+'</p></section>').join('')+'</div></details>'+
+        '<details><summary>Comparar los ajustes de PvP y PvE</summary><div class="twocol adjustments">'+Object.entries(b.ajustes).map(([k,a])=>'<section><h3>'+esc(k)+'</h3><p>'+textoConSets(variante.avanzado?b.superior[k].motivo:a.cambio)+'</p><p>'+textoConSets(a.prioridad)+'</p><p>'+textoConSets(a.cuando)+'</p></section>').join('')+'</div></details>'+
+        (variante.avanzado?criterioEspecial(b):'')+
         '<details><summary>Build inicial y mejoras posteriores</summary><p>'+textoConSets(b.decision)+'</p><p>'+textoConSets(b.mejorar)+'</p>'+source(b.fuente_build,'Build de referencia')+(b.paginas_pdf.length?' · Arise, p. '+b.paginas_pdf.join(', '):'')+'</details>'+zoom(b.imagen,'Ampliar build original')+'</section>';
 }
 function character(m,mode,vista){
@@ -417,6 +419,15 @@ root.addEventListener('change',e=>{
         return;
     }
     if(!el.matches('select'))return;
+    if(el.name==='etapa' && splitRoute().parts[0]==='farmeo'){
+        const {q}=splitRoute();
+        if(el.value)q.set('etapa',el.value);else q.delete('etapa');
+        if(!q.get('enfoque'))q.set('enfoque','pve');
+        q.delete('tengo');q.delete('extra');
+        navigate(rutaPersonaje(buildDeRuta(q),q),false,true);
+        root.querySelector('[name=etapa]').focus({preventScroll:true});
+        return;
+    }
     if(el.name==='talentos'){
         const modo=modosDeTalento[el.value];
         navigate(withQuery({modo,enfoque:el.value==='arena'?'pvp':'pve'}),true,true);
@@ -425,7 +436,7 @@ root.addEventListener('change',e=>{
     }
     if(el.name==='perfil-farmeo'){
         const {q}=splitRoute();
-        q.set('enfoque',el.value);q.delete('tengo');
+        q.set('enfoque',el.value);q.delete('tengo');q.delete('extra');
         navigate(rutaPersonaje(buildDeRuta(q),q),false,true);
         root.querySelector('[name=perfil-farmeo]').focus({preventScroll:true});
         return;
@@ -461,7 +472,7 @@ root.addEventListener('change',e=>{
         return;
     }
     if(el.name==='grado-pieza'||el.name==='mejora-pieza'){
-        const sheet=el.closest('.gear-sheet'),b=buildDeModo(builds.find(x=>x.id===sheet.dataset.build),sheet.dataset.enfoque);
+        const sheet=el.closest('.gear-sheet'),b=buildDeModo(builds.find(x=>x.id===sheet.dataset.build),sheet.dataset.enfoque,splitRoute().q.get('etapa'));
         const grado=sheet.querySelector('[name=grado-pieza]').value;
         const niveles=window.CLAN.equipo.piezas[b.piezas[0].objeto][grado].mejora.length;
         const nivel=Math.min(Number(sheet.querySelector('[name=mejora-pieza]').value),niveles-1);

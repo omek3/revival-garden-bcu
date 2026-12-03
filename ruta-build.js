@@ -64,6 +64,7 @@ function planDeBuild(b, q) {
 function rutaPersonaje(b, q, destino) {
     const params = new URLSearchParams(q);
     params.set('build', b.id);
+    if(b.avanzado)params.set('etapa','superior');
     params.delete('set');
     if (destino) params.set('piso', destino.piso.n);
     else params.delete('piso');
@@ -123,7 +124,7 @@ function panelDeRuta(b, plan, q) {
     if(!b.enfoque)grupos.unshift(['','Build inicial']);
     const controles = selectorBuild(b) + select('perfil-farmeo','Equipamiento',grupos,b.enfoque||'')+select('hasta','Piso máximo',
         Array.from({length:15},(_,i)=>[String(i+1),'Piso '+(i+1)]),String(limite)) +
-        select('min','Rareza mínima',rarezasFarmeo.map(g=>[g,g==='R'?'Cualquier rareza':g]),grado)+
+        selectorEtapa(b)+select('min','Rareza mínima',rarezasFarmeo.map(g=>[g,g==='R'?'Cualquier rareza':g]),grado)+
         select('orden','Priorizar',[['altura','Piso más difícil'],['botin','Más botín por intento']],q.get('orden')==='botin'?'botin':'altura');
     const pasos = ruta.map(c => {
         const titulo = mazmorras[c.modo].atributo + ' · Piso ' + c.piso.n;
@@ -141,7 +142,7 @@ function panelDeRuta(b, plan, q) {
     const aviso = faltan.size ? '<p>Para buscar ' + [...faltan].map(rotuloSet).join(', ') +
         ', sube el límite de piso o reduce la rareza mínima.</p>' : '';
     return '<section class="farm-picker farm-plan"><div class="farm-fields">' + controles + '</div>' +
-        objetivoAdicional(b,plan,q)+'<div class="route-heading"><h2>Pisos que conviene repetir</h2>' + button(charLink(b.id,b.enfoque==='pvp'?'arena-ataque':'historia')+(b.enfoque?'&enfoque='+b.enfoque:''),'Ver build','textlink') +
+        objetivoAdicional(b,plan,q)+'<div class="route-heading"><h2>Pisos que conviene repetir</h2>' + button(charLink(b.id,b.enfoque==='pvp'?'arena-ataque':'historia')+(b.enfoque?'&enfoque='+b.enfoque:'')+(b.avanzado?'&etapa=superior':''),'Ver build','textlink') +
         '</div>' + (pasos ? '<ul class="route-stops">' + pasos + '</ul>' : '') + aviso +
         (!pendientes.length ? '<p>Ya tienes las seis piezas de esta build.</p>' : '') +
         (pasos ? '<p class="caption">'+(q.get('orden')==='botin'?'Se prioriza el botín medio por intento.':'Se elige el piso más alto dentro de tu límite que aún puede dar un set pendiente.')+' La media incluye todos los sets del piso, sin bonificación diaria. La probabilidad de una pieza concreta sigue sin verificar.</p>' : '') +
