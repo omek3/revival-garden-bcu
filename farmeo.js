@@ -12,10 +12,15 @@ function rutaFarmeo(modo, set = '', piso = '', filtros) {
 }
 
 function farmeoPieza(p) {
-    const mejor=pisosObjetivo([p.set],filtrosBotin(new URLSearchParams()))[0];
-    const nombre=mazmorras[mejor.modo].atributo+' '+mejor.piso.n;
-    return '<a href="'+esc(rutaFarmeo(mejor.modo,p.set))+'" title="Primer piso: '+esc(p.primer_piso)+
+    const candidatos=pisosObjetivo([p.set],filtrosBotin(new URLSearchParams()));
+    const mejor=candidatos[0],zona=mazmorras[mejor.modo].atributo;
+    const nombre=zona+' '+mejor.piso.n;
+    const principal='<a href="'+esc(rutaFarmeo(mejor.modo,p.set))+'" title="Primer piso: '+esc(p.primer_piso)+
         '" aria-label="'+esc(p.objeto+' · recomendado para LR: '+nombre+' · primer piso: '+p.primer_piso)+'">'+nombre+'</a>';
+    const alternativa=candidatos.find(c=>c.modo===mejor.modo && c.piso.n===12);
+    if(mejor.piso.n!==15 || !alternativa)return principal;
+    return principal+' / <a href="'+esc(rutaFarmeo(mejor.modo,p.set,12,new URLSearchParams({hasta:'12'})))+
+        '" aria-label="'+esc(p.objeto+' · si aún no puedes con el 15, farmea '+zona+' 12')+'">12</a>';
 }
 
 function compararPisos(opciones,enlacePiso){
@@ -35,7 +40,7 @@ function repartoPiso(zona,piso,c){
     const filas=piso.rarezas.slice(piso.rarezas.indexOf(grado)).map(g=>{
         const sets=Object.keys(zona.sets).filter(s=>zona.sets[s].pisos.includes(piso.n) &&
             Object.values(CLAN.setsFarmeo[s].piezas)[0][g] && !(piso.n===13 && zona.sets[s].tipo==='Special'));
-        const otros=c?.otros||sets;
+        const otros=c?.otros||sets.filter(s=>zona.sets[s].tipo==='Greater');
         const objetivo=c?.buscadas||0;
         const secundarias=sets.filter(s=>otros.includes(s)).reduce((n,s)=>n+(usoEquipo.get(s)?.piezas.size||0),0);
         const total=piso.piezasPorRareza[g],utiles=objetivo+secundarias;
@@ -70,12 +75,13 @@ function guiaDePisos(id, q) {
     const modo = elegido?.modo || manual?.modo || mejor?.modo || (zonas.includes(id) ? id : zonas[0]);
     const zona = mazmorras[modo];
     const candidatosZona = new Map(plan?.candidatos.filter(c=>c.modo===modo).map(c=>[c.piso.n,c]) || []);
-    const pisos = zona.pisos.filter(p => b ? candidatosZona.has(p.n) : !set || opcionesSet.some(c=>c.modo===modo && c.piso.n===p.n));
-    const piso = elegido?.piso || manual?.piso || mejor?.piso || pisos.find(p => String(p.n) === q.get('piso')) || pisos[pisos.length-1];
+    const pisos = zona.pisos.filter(p => p.n<=filtros.limite && (b ? candidatosZona.has(p.n) : !set || opcionesSet.some(c=>c.modo===modo && c.piso.n===p.n)));
+    const general=!b && !set ? pisos.reduce((actual,p)=>prioridadEndgame(p.n)>=prioridadEndgame(actual.n)?p:actual) : null;
+    const piso = elegido?.piso || manual?.piso || mejor?.piso || pisos.find(p => String(p.n) === q.get('piso')) || general;
     const alternativa=manual && manual!==mejor?manual:elegido && !plan.ruta.some(c=>c.piso===piso)?elegido:null;
     const opciones = selectorBuild(null) + select('set-farmeo', 'Set que buscas', setsDeMazmorra.map(s => [s,s]), set, 'Todos los sets') +
         select('zona-farmeo', 'Mazmorra', zonas.filter(m=>!mejor||opcionesSet.some(c=>c.modo===m)).map(m => [m, mazmorras[m].atributo]), modo)+
-        (set?controlesBotin(filtros):'');
+        (set?controlesBotin(filtros):selectorLimite(filtros.limite));
     const buscador=b?'':'<div class="farm-fields">'+opciones+'</div>';
     if(!piso)return cabecera+'<section class="farm-picker">'+buscador+'<p>Ningún piso cumple estos filtros. Sube el piso máximo o baja la rareza mínima.</p></section>'+fuentes;
     const sugerencia=mejor?'<div class="route-heading"><h2>'+(mejor.dudoso?'Piso pendiente de confirmar':'Piso recomendado')+'</h2></div><ul class="route-stops"><li><a href="'+
@@ -84,7 +90,7 @@ function guiaDePisos(id, q) {
     function enlacePiso(p) {
         const cantidad = candidatosZona.get(p.n)?.sets.length || 0;
         const coincidencia = cantidad > 1 ? cantidad+' sets' : '';
-        const recomendado=b?plan.ruta.some(c=>c.modo===modo && c.piso.n===p.n):mejor?.modo===modo && !mejor.dudoso && mejor.piso.n===p.n;
+        const recomendado=b?plan.ruta.some(c=>c.modo===modo && c.piso.n===p.n):general===p || (mejor?.modo===modo && !mejor.dudoso && mejor.piso.n===p.n);
         return '<a '+(recomendado?'class="farm-best" title="Recomendado" ':'')+'href="' + esc(b ? rutaPersonaje(b,q,{modo,piso:p}) : rutaFarmeo(modo, set, p.n,q)) +
             '" aria-label="Piso ' + p.n + (coincidencia?', '+coincidencia+' pendientes':'') + '"' +
             (p.n === piso.n ? ' aria-current="step"' : '') + '>' + p.n +
@@ -118,7 +124,7 @@ function guiaDePisos(id, q) {
     const medias = piso.rarezas.map(g => '<li><b>' + esc(g) + '</b> ' +
         (piso.medias[g]*100).toLocaleString('es-ES',{maximumFractionDigits:2}) + '</li>');
     return cabecera + panel + '<section class="farm-picker'+(b?' farm-alternatives':'')+'" aria-label="Buscar pisos">' +
-        buscador+sugerencia+
+        buscador+sugerencia+(general?guiaEndgame():'')+
         '<div class="farm-floor-label" id="pisos-label">'+filterGlyph('portal')+' '+tituloPisos+'</div><div class="farm-floors" role="group" aria-labelledby="pisos-label">'+
         pisos.map(enlacePiso).join('')+'</div>'+
         (alternativa?'<p class="farm-current">En este piso · '+resumenBotin(alternativa)+'</p>':'')+'</section>' +

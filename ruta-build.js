@@ -18,20 +18,34 @@ function filtrosBotin(q) {
     return {
         limite:Math.max(1,Math.min(15,parseInt(q.get('hasta'),10)||15)),
         grado:rarezasFarmeo.includes(q.get('min'))?q.get('min'):'auto',
-        orden:['altura','botin','aguante'].includes(q.get('orden'))?q.get('orden'):'objetivo'
+        orden:['objetivo','altura','botin','aguante'].includes(q.get('orden'))?q.get('orden'):'endgame'
     };
 }
 
+function selectorLimite(limite){
+    return select('hasta','Piso máximo',Array.from({length:15},(_,i)=>[String(i+1),'Piso '+(i+1)]),String(limite));
+}
+
 function controlesBotin({limite,grado,orden}) {
-    return select('hasta','Piso máximo',Array.from({length:15},(_,i)=>[String(i+1),'Piso '+(i+1)]),String(limite))+
+    return selectorLimite(limite)+
         select('min','Rareza mínima',[['auto','La más alta disponible'],...rarezasFarmeo.map(g=>[g,g==='R'?'Cualquier rareza':g])],grado)+
-        select('orden','Priorizar',[['objetivo','Piezas útiles por aguante'],['aguante','Botín total por aguante'],['botin','Botín total por intento'],['altura','Piso más difícil']],orden);
+        select('orden','Priorizar',[['endgame','Endgame · 15 o 12'],['objetivo','Piezas útiles por aguante'],['aguante','Botín total por aguante'],['botin','Botín total por intento'],['altura','Piso más difícil']],orden);
+}
+
+function prioridadEndgame(n){
+    if(n===15)return 2;
+    if(n===12)return 1;
+    return 0;
 }
 
 function compararBotin(a,b,{orden,grado}) {
-    if(orden==='objetivo' && a.dudoso!==b.dudoso)return Number(a.dudoso)-Number(b.dudoso);
+    if((orden==='objetivo'||orden==='endgame') && a.dudoso!==b.dudoso)return Number(a.dudoso)-Number(b.dudoso);
+    if(orden==='endgame'){
+        const prioridad=prioridadEndgame(b.piso.n)-prioridadEndgame(a.piso.n);
+        if(prioridad)return prioridad;
+    }
     if(orden==='altura' && a.piso.n!==b.piso.n)return b.piso.n-a.piso.n;
-    const campo={objetivo:'aprovechable',botin:'media',aguante:'eficiencia',altura:'eficiencia'}[orden];
+    const campo={endgame:'aprovechable',objetivo:'aprovechable',botin:'media',aguante:'eficiencia',altura:'eficiencia'}[orden];
     const diferencia=b[campo]-a[campo];
     return (grado==='auto'?rarezasFarmeo.indexOf(b.grado)-rarezasFarmeo.indexOf(a.grado):0) ||
         diferencia || b.util-a.util || b.sets.length-a.sets.length || a.piso.coste-b.piso.coste || a.piso.poder-b.piso.poder;
@@ -82,13 +96,14 @@ function pisosObjetivo(nombres,{limite,grado,orden},pendientes,excluir=nombres) 
                 const media=rendimientoPiso(piso,minima);
                 const dudoso=piso.n===13 && sets.some(s=>zona.sets[s].tipo==='Special');
                 const otros=Object.keys(zona.sets).filter(s=>!propios.has(s) && usoEquipo.get(s)?.piezas.size &&
+                    (orden!=='endgame'||zona.sets[s].tipo==='Greater') &&
                     zona.sets[s].pisos.includes(piso.n) && !(piso.n===13 && zona.sets[s].tipo==='Special'));
                 let adicional=0;
                 for(const g of piso.rarezas.slice(piso.rarezas.indexOf(minima))){
                     const cantidad=otros.reduce((n,s)=>n+(Object.values(CLAN.setsFarmeo[s].piezas)[0][g]?usoEquipo.get(s).piezas.size:0),0);
                     adicional+=100*piso.medias[g]*cantidad/piso.piezasPorRareza[g]/piso.coste;
                 }
-                candidatos.push(estimarObjetivo({modo,piso,grado:minima,media,dudoso,otros,adicional,eficiencia:media/piso.coste},sets,pendientes));
+                candidatos.push(estimarObjetivo({modo,piso,grado:minima,media,dudoso,otros,adicional,orden,eficiencia:media/piso.coste},sets,pendientes));
             }
         }
     }
@@ -156,6 +171,8 @@ function otrosUtiles(c){
 
 function motivoPiso(mejor,opciones){
     if(mejor.dudoso)return '';
+    if(mejor.orden==='endgame')return prioridadEndgame(mejor.piso.n)?'':
+        '<p class="caption">El 15 y el 12 quedan fuera de tus filtros o no dan este objetivo. Este piso es la alternativa compatible.</p>';
     const comparables=opciones.filter(c=>!c.dudoso && c.modo===mejor.modo && c.grado===mejor.grado &&
         c.sets.length===mejor.sets.length && mejor.sets.every(s=>c.sets.includes(s)));
     const alto=comparables.reduce((a,c)=>c.piso.n>a.piso.n?c:a,mejor);
@@ -170,7 +187,16 @@ function motivoPiso(mejor,opciones){
     return texto?'<p class="caption">'+esc(texto.trim())+'</p>':'';
 }
 
+function guiaEndgame(){
+    return '<p><strong>Farmea el 15 si lo completas con regularidad. Si aún no puedes, repite el 12.</strong> Ajusta el piso máximo a tu progreso. Para cada set se comprueba dónde cae y qué rarezas admite.</p>'+
+        '<details><summary>Resultados del clan en Poder · 250 intentos</summary>'+
+        '<p>En el piso 15 obtuvimos 8 piezas LR de sets superiores en 100 intentos (0,57 por 100 de aguante). En el 12 obtuvimos 8 en 150 intentos (0,41). Si exigimos las formas de las builds, la diferencia se reduce a 0,43 frente a 0,41.</p>'+
+        '<p>Son resultados provisionales con bonos del 6 % y del 9 %. Aplicamos la misma prioridad a Técnica y Sentido como orientación. La comparación por piso estima el reparto suponiendo igual probabilidad por pieza de la misma rareza, sin bono diario.</p></details>';
+}
+
 function criterioBotin({grado,orden}){
+    if(orden==='endgame')return guiaEndgame()+
+        '<p class="caption">La prioridad 15 → 12 sigue la experiencia del clan en Poder y se aplica también a Técnica y Sentido. Las cifras de la tabla estiman el botín con reparto uniforme y pueden favorecer otro piso. Cuentan tu objetivo y las piezas de otros sets superiores usadas en las builds.</p>';
     const motivo={objetivo:'Se priorizan las piezas útiles por cada 100 de aguante entre los pisos que dan tu objetivo.',aguante:'Se prioriza el botín total por aguante.',botin:'Se prioriza el botín total por intento.',altura:'Se prioriza el piso más alto.'};
     return '<p class="caption">'+motivo[orden]+(grado==='auto'?' Para cada set se busca la rareza más alta a tu alcance.':'')+
         ' Cuentan tu objetivo y las piezas de otros sets usadas en alguna de las 28 builds superiores de Arena o PvE. Las piezas iniciales, situacionales o sin identificar solo suman si son tu objetivo.</p>'+
