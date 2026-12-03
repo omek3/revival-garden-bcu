@@ -244,7 +244,7 @@ function planDeBuild(b, q) {
 function rutaPersonaje(b, q, destino) {
     const params = new URLSearchParams(q);
     params.set('build', b.id);
-    if(b.avanzado)params.set('etapa',b.etapa);
+    if(b.enfoque)params.set('etapa',b.etapa||'inicial');
     params.delete('set');
     if (destino) params.set('piso', destino.piso.n);
     else params.delete('piso');
@@ -299,11 +299,40 @@ function objetivoAdicional(b,plan,q) {
     return '<div class="farm-secondary"><div>'+control+'</div><div class="farm-trade">'+detalle+'</div></div>';
 }
 
+function cambiarBuildFarmeo(q,enfoque,etapa){
+    const anterior=buildDeRuta(q),params=new URLSearchParams(q);
+    params.set('enfoque',enfoque);
+    if(etapa==null)params.delete('etapa');
+    else params.set('etapa',etapa||'inicial');
+    params.delete('extra');
+    const nueva=buildDeRuta(params);
+    const marcadas=new Set((q.get('tengo')||'').split(',').map(Number));
+    const comunes=nueva.piezas.filter(p=>anterior.piezas.some(a=>marcadas.has(a.numero)&&a.objeto===p.objeto&&a.principal===p.principal));
+    if(comunes.length)params.set('tengo',comunes.map(p=>p.numero).join(','));
+    else params.delete('tengo');
+    return rutaPersonaje(nueva,params);
+}
+
+function tablerosFarmeo(b,q){
+    const rec=b.final.recomendada;
+    const opciones=[['','Inicial'],...etapasFinales(b)];
+    const enlaces=opciones.map(([k,nombre])=>{
+        const actual=k===b.etapa;
+        const piezas=k?(k==='superior'?b.superior[b.clave]:b.final.planes[k]).piezas:b.piezasModo[b.clave];
+        const libres=piezas.filter(p=>p.libre).length;
+        const detalle=libres?(piezas.length-libres)+' de conjunto · '+libres+(libres===1?' libre':' libres'):'6 de conjunto';
+        return '<a data-tablero-farm href="'+esc(cambiarBuildFarmeo(q,b.enfoque,k))+'"'+(actual?' aria-current="true"':'')+'>'+
+            '<strong>'+esc(nombre.replace(' · ',' piezas · '))+'</strong><span>'+detalle+'</span>'+
+            '<small>'+[k===rec?'Recomendada':'',actual?'Seleccionada':''].filter(Boolean).join(' · ')+'</small></a>';
+    }).join('');
+    return '<div class="farm-boards" role="group" aria-label="Tablero para farmear">'+enlaces+'</div>'+
+        '<p class="farm-reason">'+textoConSets(b.etapa===rec?b.final.uso:b.avanzado?.motivo||'Equipo inicial para las primeras semanas.')+'</p>';
+}
+
 function panelDeRuta(b, plan, q) {
     const {ruta,pendientes,faltan} = plan;
     const grupos=[['pvp','PvP · Arena'],['pve','PvE']];
-    if(!b.enfoque)grupos.unshift(['','Build inicial']);
-    const controles = selectorBuild(b) + select('perfil-farmeo','Equipamiento',grupos,b.enfoque||'')+selectorEtapa(b)+controlesBotin(plan);
+    const controles = selectorBuild(b) + select('perfil-farmeo','Modo de juego',grupos,b.enfoque)+selectorEtapa(b)+controlesBotin(plan);
     const pasos = ruta.map(c => {
         const titulo = mazmorras[c.modo].atributo + ' · Piso ' + c.piso.n;
         return '<li><a data-destino href="' + esc(rutaPersonaje(b,q,c)) + '">' + esc(titulo) + '</a><div><strong>' +
@@ -321,8 +350,8 @@ function panelDeRuta(b, plan, q) {
     const alternativa=conjunta?'<p><strong>Para buscar ambos sets a la vez</strong> · <a href="'+
         esc(rutaPersonaje(b,q,conjunta))+'">'+mazmorras[conjunta.modo].atributo+' '+conjunta.piso.n+
         '</a> puede dar '+conjunta.sets.map(rotuloSet).join(' y ')+'.</p>':'';
-    return '<section class="farm-picker farm-plan"><div class="farm-fields">' + controles + '</div>' +
-        (b.libres?.length?'<p><strong>'+b.libres.length+' piezas libres</strong> · '+b.libres.map(p=>esc(p.esquina+' · '+p.huella+' '+stats(p.principal))).join(' / ')+'. Sirve cualquier set. Abajo solo se buscan las piezas que activan bonos.</p>':'')+objetivoAdicional(b,plan,q)+'<div class="route-heading"><h2>Pisos que conviene repetir</h2>' + button(charLink(b.id,b.enfoque==='pvp'?'arena-ataque':'historia')+(b.enfoque?'&enfoque='+b.enfoque:'')+(b.avanzado?'&etapa='+b.etapa:'&etapa=inicial'),'Ver build','textlink') +
+    return '<section class="farm-picker farm-plan"><div class="farm-fields">' + controles + '</div>' + tablerosFarmeo(b,q) +
+        (b.libres?.length?'<p><strong>'+b.libres.length+(b.libres.length===1?' pieza libre':' piezas libres')+'</strong> · '+b.libres.map(p=>esc(p.esquina+' · '+p.huella+' '+stats(p.principal))).join(' / ')+'. Sirve cualquier set. La ruta solo busca las piezas necesarias para activar los bonos.</p>':'')+objetivoAdicional(b,plan,q)+'<div class="route-heading"><h2>Pisos que conviene repetir</h2>' + button(charLink(b.id,b.enfoque==='pvp'?'arena-ataque':'historia')+(b.enfoque?'&enfoque='+b.enfoque:'')+(b.avanzado?'&etapa='+b.etapa:'&etapa=inicial'),'Ver build','textlink') +
         '</div>' + (pasos ? '<ul class="route-stops">' + pasos + '</ul>' : '') + aviso +
         (!pendientes.length && b.completo?'<p>Ya tienes todas las piezas de los conjuntos recomendados.</p>':!pendientes.length ? '<p>Ya tienes las seis piezas de esta build.</p>' : '') +
         alternativa+(pasos ? criterioBotin(plan)+compararPisos(plan.candidatos,c=>rutaPersonaje(b,q,c)) : '') +

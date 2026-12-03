@@ -427,3 +427,23 @@ input::placeholder{color:var(--dim);opacity:1}
 .board-choice:focus-visible{outline:2px solid var(--wine);outline-offset:-3px}
 @media(max-width:900px){.board-delta{grid-template-columns:1fr}.board-delta div:only-of-type{grid-column:auto}}
 @media(max-width:460px){.board-choice small:empty{display:none}}
+
+.farm-boards{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:18px 0 10px;border-block:1px solid var(--dim)}
+.farm-boards a{display:grid;gap:3px;align-content:start;padding:10px 12px;color:inherit;text-decoration:none;line-height:1.35}
+.farm-boards a+a{border-inline-start:1px solid var(--dim)}
+.farm-boards strong,.farm-boards small{color:var(--wine);font-weight:700}
+.farm-boards span{font-size:14px}
+.farm-boards a[aria-current]{box-shadow:inset 0 3px var(--wine);background:var(--surface)}
+.farm-boards a:is(:hover,:focus-visible) strong{text-decoration:underline;text-underline-offset:3px}
+.farm-boards a:focus-visible{outline:2px solid var(--wine);outline-offset:-3px}
+.farm-plan .farm-reason{margin:8px 0;max-width:100ch}
+@media(min-width:901px){
+ .farm-plan .farm-fields>.field:has([name=etapa]){display:none}
+ .farm-picker.farm-plan .farm-fields{grid-template-columns:minmax(240px,2fr) repeat(2,minmax(0,1fr))}
+ .farm-plan .farm-fields .mage-picker{grid-row:span 2}
+}
+@media(max-width:900px){
+ .farm-boards{display:none}
+ .farm-picker.farm-plan .farm-fields>.field:has([name=etapa]){grid-column:1/-1;grid-row:3}
+ .farm-plan .farm-fields .field:has([name=etapa]) .filter-control{max-width:100%}
+}

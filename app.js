@@ -378,6 +378,11 @@ document.addEventListener('click',async e=>{
     const a=e.target.closest('a[href^="#"]');
     if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
     e.preventDefault();if(a.hash==='#contenido'){root.focus();return}
+    if(a.hasAttribute('data-tablero-farm')){
+        if(a.hash!==location.hash)navigate(a.hash,false,true);
+        root.querySelector('[data-tablero-farm][aria-current]')?.focus({preventScroll:true});
+        return;
+    }
     if(a.matches('.board-choice')){
         if(a.hash!==location.hash)navigate(a.hash,false,true);
         root.querySelector('.board-choice[aria-current]')?.focus({preventScroll:true});
@@ -439,26 +444,17 @@ root.addEventListener('change',e=>{
         root.querySelector('[name=etapa]').focus({preventScroll:true});
         return;
     }
-    if(el.name==='etapa' && splitRoute().parts[0]==='farmeo'){
+    if((el.name==='etapa'||el.name==='perfil-farmeo') && splitRoute().parts[0]==='farmeo'){
         const {q}=splitRoute();
-        if(el.value)q.set('etapa',el.value);else q.delete('etapa');
-        if(!q.get('enfoque'))q.set('enfoque','pve');
-        q.delete('tengo');q.delete('extra');
-        navigate(rutaPersonaje(buildDeRuta(q),q),false,true);
-        root.querySelector('[name=etapa]').focus({preventScroll:true});
+        const destino=el.name==='perfil-farmeo'?cambiarBuildFarmeo(q,el.value,null):cambiarBuildFarmeo(q,buildDeRuta(q).enfoque,el.value);
+        navigate(destino,false,true);
+        root.querySelector('[name="'+el.name+'"]').focus({preventScroll:true});
         return;
     }
     if(el.name==='talentos'){
         const modo=modosDeTalento[el.value];
         navigate(withQuery({modo,etapa:null,comparar:null,enfoque:el.value==='arena'?'pvp':'pve'}),true,true);
         root.querySelector('[name=talentos]').focus({preventScroll:true});
-        return;
-    }
-    if(el.name==='perfil-farmeo'){
-        const {q}=splitRoute();
-        q.set('enfoque',el.value);q.delete('tengo');q.delete('extra');
-        navigate(rutaPersonaje(buildDeRuta(q),q),false,true);
-        root.querySelector('[name=perfil-farmeo]').focus({preventScroll:true});
         return;
     }
     if(el.name==='enfoque'){

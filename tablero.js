@@ -9,7 +9,7 @@ function buildDeModo(b,enfoque,etapa){
     return {...b,enfoque,clave,final,completo,etapa:avanzado?etapa:'',avanzado,piezas:avanzado?.piezas||b.piezasModo[clave],substats:avanzado?.prioridad||b.ajustes[clave].prioridad};
 }
 function buildDeRuta(q){
-    const b=buildDeModo(builds.find(x=>x.id===q.get('build')),q.get('enfoque')||(q.has('etapa')?'pve':''),q.get('etapa')||'');
+    const b=buildDeModo(builds.find(x=>x.id===q.get('build')),q.get('enfoque')==='pvp'?'pvp':'pve',q.get('etapa'));
     if(!b?.completo)return b;
     return {...b,piezas:b.piezas.filter(p=>!p.libre),libres:b.piezas.filter(p=>p.libre)};
 }
