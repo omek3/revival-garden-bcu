@@ -18,6 +18,35 @@ function farmeoPieza(p) {
         '" aria-label="'+esc(p.objeto+' · recomendado para LR: '+nombre+' · primer piso: '+p.primer_piso)+'">'+nombre+'</a>';
 }
 
+function compararPisos(opciones,enlacePiso){
+    const filas=opciones.map(c=>{
+        const enlace=enlacePiso(c);
+        return '<tr><th scope="row"><a href="'+esc(enlace)+'">'+mazmorras[c.modo].atributo+' '+c.piso.n+'</a> · '+c.grado+'</th>'+
+            (c.dudoso?'<td colspan="3">Sin verificar</td>':'<td>'+porcentajeUtil(c)+'</td><td>'+cifraUtil(c.util)+'</td><td><b>'+cifraUtil(c.aprovechable)+'</b></td>')+'</tr>';
+    });
+    return '<details class="farm-breakdown"><summary>Comparar el rendimiento de todos los pisos</summary>'+
+        '<table class="farm-compare"><caption>Estimación por 100 de aguante. El porcentaje indica qué parte del botín de la rareza indicada o superior sirve. El total útil incluye el objetivo.</caption>'+
+        '<thead><tr><th scope="col">Piso</th><th scope="col">% útil</th><th scope="col">Objetivo</th><th scope="col">Total útil</th></tr></thead>'+
+        '<tbody>'+filas.join('')+'</tbody></table></details>';
+}
+
+function repartoPiso(zona,piso,c){
+    const grado=c?.grado||piso.rarezas.at(-1);
+    const filas=piso.rarezas.slice(piso.rarezas.indexOf(grado)).map(g=>{
+        const sets=Object.keys(zona.sets).filter(s=>zona.sets[s].pisos.includes(piso.n) &&
+            Object.values(CLAN.setsFarmeo[s].piezas)[0][g] && !(piso.n===13 && zona.sets[s].tipo==='Special'));
+        const otros=c?.otros||sets;
+        const objetivo=c?.buscadas||0;
+        const secundarias=sets.filter(s=>otros.includes(s)).reduce((n,s)=>n+(usoEquipo.get(s)?.piezas.size||0),0);
+        const total=piso.piezasPorRareza[g],utiles=objetivo+secundarias;
+        const desconocidas=total-sets.length*4;
+        return '<p><strong>'+g+' · '+utiles+' de '+total+' piezas útiles</strong> (≈ '+cifraBotin(100*utiles/total)+' %). '+
+            objetivo+' del objetivo, '+secundarias+' de otras builds y '+(total-utiles)+' fuera del cálculo.'+
+            (desconocidas>0?' Entre las descartadas hay '+desconocidas+' que la lista de sets no permite identificar.':'')+'</p>';
+    });
+    return c?.dudoso?'<p>Confirma en el juego si el especial cae en este piso.</p>':filas.join('');
+}
+
 function guiaDePisos(id, q) {
     const b = buildDeRuta(q);
     const plan = b && planDeBuild(b,q);
@@ -49,13 +78,13 @@ function guiaDePisos(id, q) {
         (set?controlesBotin(filtros):'');
     const buscador=b?'':'<div class="farm-fields">'+opciones+'</div>';
     if(!piso)return cabecera+'<section class="farm-picker">'+buscador+'<p>Ningún piso cumple estos filtros. Sube el piso máximo o baja la rareza mínima.</p></section>'+fuentes;
-    const sugerencia=mejor?'<div class="route-heading"><h2>Piso recomendado</h2></div><ul class="route-stops"><li><a href="'+
+    const sugerencia=mejor?'<div class="route-heading"><h2>'+(mejor.dudoso?'Piso pendiente de confirmar':'Piso recomendado')+'</h2></div><ul class="route-stops"><li><a href="'+
         esc(rutaFarmeo(mejor.modo,set,mejor.piso.n,q))+'">'+mazmorras[mejor.modo].atributo+' · Piso '+mejor.piso.n+
-        '</a><div>'+rotuloSet(set)+'</div><div class="farm-rate">'+resumenBotin(mejor)+'</div></li></ul>'+criterioBotin(filtros):'';
+        '</a><div>'+rotuloSet(set)+otrosUtiles(mejor)+motivoPiso(mejor,opcionesSet)+'</div><div class="farm-rate">'+resumenBotin(mejor)+'</div></li></ul>'+criterioBotin(filtros)+compararPisos(opcionesSet,c=>rutaFarmeo(c.modo,set,c.piso.n,q)):'';
     function enlacePiso(p) {
         const cantidad = candidatosZona.get(p.n)?.sets.length || 0;
         const coincidencia = cantidad > 1 ? cantidad+' sets' : '';
-        const recomendado=b?plan.ruta.some(c=>c.modo===modo && c.piso.n===p.n):mejor?.modo===modo && mejor.piso.n===p.n;
+        const recomendado=b?plan.ruta.some(c=>c.modo===modo && c.piso.n===p.n):mejor?.modo===modo && !mejor.dudoso && mejor.piso.n===p.n;
         return '<a '+(recomendado?'class="farm-best" title="Recomendado" ':'')+'href="' + esc(b ? rutaPersonaje(b,q,{modo,piso:p}) : rutaFarmeo(modo, set, p.n,q)) +
             '" aria-label="Piso ' + p.n + (coincidencia?', '+coincidencia+' pendientes':'') + '"' +
             (p.n === piso.n ? ' aria-current="step"' : '') + '>' + p.n +
@@ -70,14 +99,14 @@ function guiaDePisos(id, q) {
         .sort(([a],[b]) => Number(buscados.has(b)) - Number(buscados.has(a)));
     const objetos = botin.map(([nombre,s]) => {
         const objetivo=pisosObjetivo([nombre],filtros)[0];
-        const enlace=objetivo && nombre!==set?'<div class="caption"><a href="'+esc(rutaFarmeo(objetivo.modo,nombre,'',q))+'">Recomendado · '+
+        const enlace=objetivo && nombre!==set?'<div class="caption"><a href="'+esc(rutaFarmeo(objetivo.modo,nombre,'',q))+'">'+(objetivo.dudoso?'Sin verificar':'Recomendado')+' · '+
             mazmorras[objetivo.modo].atributo+' '+objetivo.piso.n+' ('+objetivo.grado+')</a></div>':'';
         const rarezas = piso.rarezas.filter(g => grados[s.tipo].includes(g));
         const necesarias = plan?.pendientes.filter(p => p.set === nombre) || [];
         return '<li><div><button type="button" class="set-consulta" data-conjunto="' + esc(nombre) + '" data-grado="' +
             esc(rarezas.at(-1)) + '"><strong>' + rotuloSet(nombre) + '</strong></button>' +
             (necesarias.length ? '<em class="farm-needed">En tu build · '+ necesarias.length +' por conseguir</em>' :
-                nombre===plan?.extra ? '<em class="farm-needed">Tu objetivo adicional</em>' : '') + enlace + '</div><span>' + tipos[s.tipo] +
+                nombre===plan?.extra ? '<em class="farm-needed">Tu objetivo adicional</em>' : '') + usosDelSet(nombre) + enlace + '</div><span>' + tipos[s.tipo] +
             '<small>' + rarezas.join(' · ') + '</small></span></li>';
     });
     const oleadas = piso.oleadas.map((ola,i) => {
@@ -94,7 +123,7 @@ function guiaDePisos(id, q) {
         pisos.map(enlacePiso).join('')+'</div>'+
         (alternativa?'<p class="farm-current">En este piso · '+resumenBotin(alternativa)+'</p>':'')+'</section>' +
         '<section class="farm-stage" aria-label="Detalle del piso">' + sectionTitle('Mazmorra de ' + zona.atributo + ' · Piso ' + piso.n) +
-        '<div class="farm-columns"><section><h3>Sets que pueden caer</h3><ul class="farm-loot">' + objetos.join('') +
+        '<div class="farm-columns"><section><h3>Sets que pueden caer</h3>'+repartoPiso(zona,piso,elegido||manual||mejor)+'<ul class="farm-loot">' + objetos.join('') +
         '</ul><p class="caption">Señala o pulsa un set para ver sus bonos, piezas y stats.</p>' +
         '<details class="farm-yield"><summary>Botín medio por rareza</summary><p>Piezas por cada 100 intentos, una vez agotados los intentos diarios con botín mejorado y sin bonificadores.</p><ul>' +
         medias.join('') + '</ul><p>El porcentaje de obtener una pieza concreta en un intento sigue sin verificar.</p></details></section>' +

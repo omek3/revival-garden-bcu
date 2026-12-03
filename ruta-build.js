@@ -18,25 +18,53 @@ function filtrosBotin(q) {
     return {
         limite:Math.max(1,Math.min(15,parseInt(q.get('hasta'),10)||15)),
         grado:rarezasFarmeo.includes(q.get('min'))?q.get('min'):'auto',
-        orden:['altura','botin'].includes(q.get('orden'))?q.get('orden'):'aguante'
+        orden:['altura','botin','aguante'].includes(q.get('orden'))?q.get('orden'):'objetivo'
     };
 }
 
 function controlesBotin({limite,grado,orden}) {
     return select('hasta','Piso máximo',Array.from({length:15},(_,i)=>[String(i+1),'Piso '+(i+1)]),String(limite))+
         select('min','Rareza mínima',[['auto','La más alta disponible'],...rarezasFarmeo.map(g=>[g,g==='R'?'Cualquier rareza':g])],grado)+
-        select('orden','Priorizar',[['aguante','Más botín por aguante'],['botin','Más botín por intento'],['altura','Piso más difícil']],orden);
+        select('orden','Priorizar',[['objetivo','Piezas útiles por aguante'],['aguante','Botín total por aguante'],['botin','Botín total por intento'],['altura','Piso más difícil']],orden);
 }
 
 function compararBotin(a,b,{orden,grado}) {
+    if(orden==='objetivo' && a.dudoso!==b.dudoso)return Number(a.dudoso)-Number(b.dudoso);
     if(orden==='altura' && a.piso.n!==b.piso.n)return b.piso.n-a.piso.n;
-    const diferencia=orden==='botin'?b.media-a.media:b.eficiencia-a.eficiencia;
+    const campo={objetivo:'aprovechable',botin:'media',aguante:'eficiencia',altura:'eficiencia'}[orden];
+    const diferencia=b[campo]-a[campo];
     return (grado==='auto'?rarezasFarmeo.indexOf(b.grado)-rarezasFarmeo.indexOf(a.grado):0) ||
-        diferencia || b.sets.length-a.sets.length || a.piso.coste-b.piso.coste || a.piso.poder-b.piso.poder;
+        diferencia || b.util-a.util || b.sets.length-a.sets.length || a.piso.coste-b.piso.coste || a.piso.poder-b.piso.poder;
 }
 
-function pisosObjetivo(nombres,{limite,grado,orden}) {
+// Una pieza usada por varios magos solo ocupa una entrada en la tabla de botín.
+const usoEquipo=new Map();
+for(const b of CLAN.builds){
+    for(const [etapa,modos] of [['Inicial',b.piezasModo],['Superior',b.superior]]){
+        for(const [modo,config] of Object.entries(modos)){
+            for(const p of config.piezas||config){
+                if(!usoEquipo.has(p.set))usoEquipo.set(p.set,{piezas:new Set(),magos:new Map()});
+                const uso=usoEquipo.get(p.set);
+                if(etapa==='Superior')uso.piezas.add(p.objeto);
+                if(!uso.magos.has(b.id))uso.magos.set(b.id,new Set());
+                uso.magos.get(b.id).add(etapa+' · '+modo);
+            }
+        }
+    }
+}
+
+// Estimación por rareza. Los especiales LR no compiten por las piezas UR.
+function estimarObjetivo(c,sets,pendientes){
+    const buscadas=pendientes?pendientes.filter(p=>sets.includes(p.set)).length:4*sets.length;
+    const grados=c.piso.rarezas.filter(g=>rarezasFarmeo.indexOf(g)>=rarezasFarmeo.indexOf(c.grado));
+    const porPieza=grados.reduce((suma,g)=>suma+c.piso.medias[g]/c.piso.piezasPorRareza[g],0);
+    const util=100*porPieza*buscadas/c.piso.coste;
+    return {...c,sets,buscadas,util,aprovechable:util+c.adicional};
+}
+
+function pisosObjetivo(nombres,{limite,grado,orden},pendientes,excluir=nombres) {
     const candidatos=[];
+    const propios=new Set(excluir);
     for(const [modo,zona] of Object.entries(mazmorras)){
         for(const piso of zona.pisos){
             if(piso.n>limite)continue;
@@ -52,7 +80,15 @@ function pisosObjetivo(nombres,{limite,grado,orden}) {
             }
             for(const [minima,sets] of grupos){
                 const media=rendimientoPiso(piso,minima);
-                candidatos.push({modo,piso,sets,grado:minima,media,eficiencia:media/piso.coste});
+                const dudoso=piso.n===13 && sets.some(s=>zona.sets[s].tipo==='Special');
+                const otros=Object.keys(zona.sets).filter(s=>!propios.has(s) && usoEquipo.get(s)?.piezas.size &&
+                    zona.sets[s].pisos.includes(piso.n) && !(piso.n===13 && zona.sets[s].tipo==='Special'));
+                let adicional=0;
+                for(const g of piso.rarezas.slice(piso.rarezas.indexOf(minima))){
+                    const cantidad=otros.reduce((n,s)=>n+(Object.values(CLAN.setsFarmeo[s].piezas)[0][g]?usoEquipo.get(s).piezas.size:0),0);
+                    adicional+=100*piso.medias[g]*cantidad/piso.piezasPorRareza[g]/piso.coste;
+                }
+                candidatos.push(estimarObjetivo({modo,piso,grado:minima,media,dudoso,otros,adicional,eficiencia:media/piso.coste},sets,pendientes));
             }
         }
     }
@@ -63,15 +99,83 @@ function cifraBotin(n){
     return n.toLocaleString('es-ES',{maximumFractionDigits:2});
 }
 
+function porcentajeUtil(c){
+    return cifraBotin(100*c.aprovechable/c.eficiencia)+' %';
+}
+
 function resumenBotin(c){
-    return '<b>'+cifraBotin(c.eficiencia)+' piezas '+etiquetaRendimiento(c.grado)+' / 100 de aguante</b><small>'+
-        cifraBotin(c.media)+' / 100 intentos · '+c.piso.coste+' de aguante por intento</small>';
+    const posibles=c.piso.rarezas.filter(g=>rarezasFarmeo.indexOf(g)>=rarezasFarmeo.indexOf(c.grado))
+        .map(g=>c.piso.piezasPorRareza[g]+' '+g).join(', ');
+    const reparto=c.dudoso?'<b>Disponibilidad sin verificar en el piso 13</b>':
+        '<b>≈ '+cifraUtil(c.aprovechable)+' útiles / 100 de aguante</b><small>Objetivo ≈ '+cifraUtil(c.util)+' · Otros sets ≈ '+cifraUtil(c.adicional)+'</small>'+
+        '<small>≈ '+porcentajeUtil(c)+' útil · '+cifraUtil(c.aprovechable*c.piso.coste)+' útiles / 100 intentos</small>';
+    return reparto+'<small>Botín posible · '+posibles+' · Coste '+c.piso.coste+'</small><small>'+
+        cifraBotin(c.eficiencia)+' piezas '+etiquetaRendimiento(c.grado)+' en total / 100 de aguante · '+cifraBotin(c.media)+' / 100 intentos</small>';
+}
+
+function cifraUtil(n){
+    return n.toLocaleString('es-ES',{maximumSignificantDigits:3});
+}
+
+function usoPorSet(s){
+    const uso=usoEquipo.get(s);
+    if(!uso)return 'Situacional · fuera de las 28 builds';
+    return uso.piezas.size?uso.piezas.size+' de 4 piezas en builds superiores':'Solo en builds iniciales';
+}
+
+const condicionSet={
+    "Academy's New Semester":'Gana daño cuando caen aliados. En un farmeo estable rara vez se activa.',
+    'An Insight into Hardships':'Interesa para generar SP si el debilitador puede gestionar el Silencio propio.',
+    'Ancient Hunter':'Útil si fallas golpes por falta de ACC.',
+    'Flourishing Green':'El sanador necesita que caiga un aliado para aprovechar el bono.',
+    'Meticulous Tailor':'Puede adelantar la especial al generar SP. Con cuatro piezas también puede retrasar la Skill 2.',
+    "Millionaire's Luxury Item":'Acelera al mago después de la especial. Para ganar el primer turno interesa más la velocidad inicial.',
+    "Nature's Wonders":'Interesa si necesitas ACC o penetración contra un rival concreto.',
+    "Noble's Inheritance":'El par da menos probabilidad crítica que Magic Beast\'s Nightmare.',
+    'Nomad Jester':'Reduce el daño de la principal amenaza rival. Interesa si esa reducción evita una baja.',
+    'Nostalgia of Grief':'Requiere una rotación que aproveche Contraataque.',
+    'Pieces of the Void':'Interesa si la Skill 1 concentra el daño del atacante.',
+    'Resolute Judge':'El par aporta menos probabilidad y daño crítico que Magic Beast\'s Nightmare. Compara el bono de cuatro si completas el set.',
+    'Snowfield Warrior':'Interesa para un defensor que recibe varios golpes entre turnos.'
+};
+
+function usosDelSet(s){
+    const uso=usoEquipo.get(s);
+    if(!uso)return '<div class="caption">Situacional · '+esc(condicionSet[s]||CLAN.setsFarmeo[s].bonos[0])+'</div>';
+    const filas=[...uso.magos].map(([id,modos])=>{
+        const m=mage.get(id);
+        return '<li><a href="'+charLink(id,'historia')+'">'+esc(m.nombre+' · '+variant(m))+'</a> · '+esc([...modos].join(', '))+'</li>';
+    });
+    const piezas=uso.piezas.size?'<p>'+[...uso.piezas].map(esc).join(' · ')+'</p>':'';
+    return '<details class="set-users"><summary>'+usoPorSet(s)+' · Ver magos</summary>'+piezas+'<ol>'+filas.join('')+'</ol></details>';
+}
+
+function otrosUtiles(c){
+    return c.otros.length?'<small class="other-loot">También sirven · '+c.otros.map(rotuloSet).join(', ')+'</small>':'';
+}
+
+function motivoPiso(mejor,opciones){
+    if(mejor.dudoso)return '';
+    const comparables=opciones.filter(c=>!c.dudoso && c.modo===mejor.modo && c.grado===mejor.grado &&
+        c.sets.length===mejor.sets.length && mejor.sets.every(s=>c.sets.includes(s)));
+    const alto=comparables.reduce((a,c)=>c.piso.n>a.piso.n?c:a,mejor);
+    const directo=comparables.reduce((a,c)=>c.util>a.util?c:a,mejor);
+    let texto='';
+    if(alto.aprovechable<mejor.aprovechable){
+        const ventaja=100*(mejor.aprovechable/alto.aprovechable-1);
+        texto='Con el mismo aguante, el piso '+mejor.piso.n+' da aproximadamente un '+cifraBotin(ventaja)+
+            ' % más de piezas útiles que el '+alto.piso.n+'. La parte aprovechable del botín se estima en '+porcentajeUtil(mejor)+' y '+porcentajeUtil(alto)+', respectivamente.';
+    }
+    if(directo.util>mejor.util)texto+=' Si solo te interesa el objetivo, el piso '+directo.piso.n+' rinde más para esas piezas.';
+    return texto?'<p class="caption">'+esc(texto.trim())+'</p>':'';
 }
 
 function criterioBotin({grado,orden}){
-    const motivo={aguante:'Se recomienda el mayor rendimiento por aguante.',botin:'Se prioriza el botín por intento.',altura:'Se prioriza el piso más alto.'};
+    const motivo={objetivo:'Se priorizan las piezas útiles por cada 100 de aguante entre los pisos que dan tu objetivo.',aguante:'Se prioriza el botín total por aguante.',botin:'Se prioriza el botín total por intento.',altura:'Se prioriza el piso más alto.'};
     return '<p class="caption">'+motivo[orden]+(grado==='auto'?' Para cada set se busca la rareza más alta a tu alcance.':'')+
-        ' Las medias incluyen todos los sets del piso, sin bonificación diaria. La probabilidad de cada set o pieza sigue sin verificar.</p>';
+        ' Cuentan tu objetivo y las piezas de otros sets usadas en alguna de las 28 builds superiores de Arena o PvE. Las piezas iniciales, situacionales o sin identificar solo suman si son tu objetivo.</p>'+
+        '<p class="caption">Estimación con igual probabilidad por pieza dentro de cada rareza, antes de las stats y sin el bono diario. El porcentaje mide la parte útil del botín. La probabilidad de conseguir una pieza concreta en un intento sigue sin verificar.</p>'+
+        '<details><summary>Cómo influye el número de piezas posibles</summary><p>Para cada rareza multiplicamos el botín medio por la proporción de piezas que buscas. Un set completo cuenta como cuatro piezas. En una build solo cuentan las que te faltan. Al marcar una como conseguida se recalcula la ruta.</p><p>Usamos la guía de equipo para localizar los sets y el recuento de piezas de la guía de pisos para estimar el reparto. Las listas no siempre coinciden. En Técnica y Sentido, la guía de equipo sitúa especiales desde el 13 y el recuento de LR aumenta en el 14. Comprueba el botín del 13 en el juego si buscas un especial.</p></details>';
 }
 
 function planDeBuild(b, q) {
@@ -79,7 +183,7 @@ function planDeBuild(b, q) {
     const pendientes = b.piezas.filter(p => !obtenidas.has(p.numero));
     const filtros=filtrosBotin(q);
     const faltan = new Set(pendientes.map(p => p.set));
-    const candidatos=pisosObjetivo(faltan,filtros);
+    const candidatos=pisosObjetivo(faltan,filtros,pendientes,b.piezas.map(p=>p.set));
     for(const c of candidatos){
         const zona=mazmorras[c.modo];
         c.especiales=Object.keys(zona.sets).filter(s=>zona.sets[s].tipo==='Special' &&
@@ -91,10 +195,11 @@ function planDeBuild(b, q) {
     const ruta = [];
     let comparacion;
     while (faltan.size) {
-        const opciones = candidatos.map(c => ({...c,sets:c.sets.filter(s => faltan.has(s))})).filter(c => c.sets.length);
+        const opciones = candidatos.map(c=>estimarObjetivo(c,c.sets.filter(s=>faltan.has(s)),pendientes))
+            .filter(c=>c.sets.length).sort((a,b)=>compararBotin(a,b,filtros));
         if (!opciones.length) break;
         // Solo se desvía una parada: el resto sigue la ruta normal de la build.
-        const compartido=extra && !comparacion && opciones.find(c=>c.especiales.includes(extra));
+        const compartido=extra && !comparacion && opciones.find(c=>c.piso.n!==13 && c.especiales.includes(extra));
         const primero = compartido || opciones[0];
         if(compartido){
             const solo=opciones.find(c=>compartido.sets.every(s=>c.sets.includes(s)));
@@ -147,7 +252,7 @@ function objetivoAdicional(b,plan,q) {
         '<div class="especial-opciones" role="group" aria-labelledby="rotulo-extra">'+opciones+'</div></details></div>';
     let detalle='<p>Elige un set que vayas a equipar para buscarlo en el mismo piso que las piezas pendientes.</p>';
     if(plan.extra && !plan.comparacion){
-        detalle='<p>Con las piezas pendientes y el piso máximo actuales, ningún piso permite buscar ambos objetivos. Se muestra la ruta de la build.</p>';
+        detalle='<p>Con estos filtros, ningún piso permite confirmar ambos objetivos. Si buscas un especial en el piso 13, comprueba su disponibilidad en el juego.</p>';
     }else if(plan.comparacion){
         const {solo,compartido}=plan.comparacion;
         const mismo=solo.modo===compartido.modo && solo.piso.n===compartido.piso.n;
@@ -156,11 +261,12 @@ function objetivoAdicional(b,plan,q) {
         const destino=c=>mazmorras[c.modo].atributo+' '+c.piso.n;
         function fila(nombre,c) {
             const lr=(100*(c.piso.medias.LR||0)/c.piso.coste).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
-            return '<tr><th scope="row">'+nombre+'</th><td><a data-destino href="'+esc(rutaPersonaje(b,q,c))+'">'+destino(c)+'</a></td><td>'+lr+'</td></tr>';
+            const buscadas=estimarObjetivo(c,compartido.sets,plan.pendientes);
+            return '<tr><th scope="row">'+nombre+'</th><td><a data-destino href="'+esc(rutaPersonaje(b,q,c))+'">'+destino(c)+'</a></td><td>≈ '+cifraUtil(buscadas.util)+'</td><td>'+lr+'</td></tr>';
         }
         const tabla=mismo?'<p><strong>'+destino(compartido)+'</strong> ya era el piso recomendado para '+compartido.sets.map(rotuloSet).join(' y ')+'. Allí también puede caer '+rotuloSet(plan.extra)+'.</p>':
-            '<table class="farm-compare"><caption>Dos formas de buscar '+compartido.sets.map(rotuloSet).join(' y ')+'</caption><thead><tr><th scope="col">Objetivo</th><th scope="col">Piso</th><th scope="col">Piezas LR por 100 de aguante</th></tr></thead><tbody>'+
-            fila('Solo la build',solo)+fila('Build + especial',compartido)+'</tbody></table><p class="caption">Media de todos los sets con el mismo gasto de aguante, sin bonificación diaria.</p>';
+            '<table class="farm-compare"><caption>Por 100 de aguante · '+compartido.sets.map(rotuloSet).join(' y ')+'</caption><thead><tr><th scope="col">Objetivo</th><th scope="col">Piso</th><th scope="col">Build</th><th scope="col">LR totales</th></tr></thead><tbody>'+
+            fila('Solo la build',solo)+fila('Build + especial',compartido)+'</tbody></table><p class="caption">La columna Build estima las piezas pendientes con tu filtro de rareza. El especial se busca aparte en el mismo combate.</p>';
         detalle=bono+tabla+button(rutaPersonaje(b,quitar,solo),'Ya tengo el especial · volver a la build','textlink');
     }
     return '<div class="farm-secondary"><div>'+control+'</div><div class="farm-trade">'+detalle+'</div></div>';
@@ -175,7 +281,7 @@ function panelDeRuta(b, plan, q) {
         const titulo = mazmorras[c.modo].atributo + ' · Piso ' + c.piso.n;
         return '<li><a data-destino href="' + esc(rutaPersonaje(b,q,c)) + '">' + esc(titulo) + '</a><div><strong>' +
             (c.sets.length > 1 ? c.sets.length + ' sets en el mismo piso' : '1 set pendiente') +
-            '</strong><span>' + c.sets.map(rotuloSet).join(' + ') + '</span>' +
+            '</strong><span>' + c.sets.map(rotuloSet).join(' + ') + '</span>' +otrosUtiles(c)+motivoPiso(c,plan.candidatos)+
             (c===plan.comparacion?.compartido?'<span class="farm-needed">También puede caer '+rotuloSet(plan.extra)+'</span>':'') +
             '</div><div class="farm-rate">'+resumenBotin(c)+'</div></li>';
     }).join('');
@@ -192,7 +298,7 @@ function panelDeRuta(b, plan, q) {
         objetivoAdicional(b,plan,q)+'<div class="route-heading"><h2>Pisos que conviene repetir</h2>' + button(charLink(b.id,b.enfoque==='pvp'?'arena-ataque':'historia')+(b.enfoque?'&enfoque='+b.enfoque:'')+(b.avanzado?'&etapa=superior':''),'Ver build','textlink') +
         '</div>' + (pasos ? '<ul class="route-stops">' + pasos + '</ul>' : '') + aviso +
         (!pendientes.length ? '<p>Ya tienes las seis piezas de esta build.</p>' : '') +
-        alternativa+(pasos ? criterioBotin(plan) : '') +
+        alternativa+(pasos ? criterioBotin(plan)+compararPisos(plan.candidatos,c=>rutaPersonaje(b,q,c)) : '') +
         '<details class="farm-owned"><summary>Piezas que ya tengo · ' + (b.piezas.length-pendientes.length) + ' de ' + b.piezas.length +
         '</summary><div>' + inventario + '</div><p class="caption">El enlace de esta ruta guarda las piezas que marques.</p></details></section>';
 }

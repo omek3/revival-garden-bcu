@@ -293,6 +293,12 @@ input::placeholder{color:var(--dim);opacity:1}
 .farm-floors .farm-best{display:grid;align-content:center;gap:2px;padding:4px 10px}
 .farm-floors .farm-best::after{content:"Recomendado";font:600 11px/1.2 var(--sans)}
 .farm-current small{display:block;color:var(--dim)}
+.other-loot{display:block;margin-top:6px;line-height:1.65}
+.set-users{font-size:14px;margin:5px 0}
+.set-users ol{padding-left:20px}
+.farm-loot .set-users li{display:list-item;padding:4px 0;border:0}
+.farm-breakdown .farm-compare{max-width:760px}
+@media(max-width:700px){.farm-picker .farm-compare :is(th,td){padding:6px 3px;overflow-wrap:anywhere}}
 @media(min-width:901px){.farm-picker .farm-fields{grid-template-columns:minmax(220px,1.6fr) repeat(2,minmax(0,1fr))}}
 .set-consulta{border:0;padding:6px 0;color:var(--ink);text-align:left;text-decoration:underline dotted var(--dim);text-underline-offset:4px}.set-consulta:is(:hover,:focus-visible,.estado-activo){color:var(--wine);text-decoration-style:solid}
 .farm-needed{color:var(--wine);font-size:13px;font-style:normal;font-weight:600}
