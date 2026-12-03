@@ -405,6 +405,16 @@ root.addEventListener('change',e=>{
     if(el.matches('[data-mover]')){if(el.value!=='')intercambiarPlazas(Number(el.dataset.mover),Number(el.value));return}
     if(el.matches('[data-plaza]')){cambiarPlaza(el,Number(el.dataset.plaza),el.value);return}
     if(el.matches('.filter-control select'))el.previousElementSibling.innerHTML=filterSymbol(el.name,el.value);
+    if(['hasta','min','orden','set-farmeo','zona-farmeo'].includes(el.name) && splitRoute().parts[0]==='farmeo' && !buildDeRuta(splitRoute().q)){
+        const {q}=splitRoute();
+        const set=root.querySelector('[name=set-farmeo]').value;
+        const modo=root.querySelector('[name=zona-farmeo]').value;
+        if(['hasta','min','orden'].includes(el.name))q.set(el.name,el.value);
+        const destino=set && el.name==='zona-farmeo'?pisosObjetivo([set],filtrosBotin(q)).find(c=>c.modo===modo):null;
+        navigate(rutaFarmeo(destino?.modo||modo,set,destino?.piso.n,q),false,true);
+        root.querySelector('[name="'+el.name+'"]').focus({preventScroll:true});
+        return;
+    }
     if(['pieza-lista','hasta','min','orden'].includes(el.name)){
         const {q}=splitRoute(),b=buildDeRuta(q);
         if(el.name==='pieza-lista'){
@@ -459,16 +469,6 @@ root.addEventListener('change',e=>{
         history.replaceState(history.state,'',withQuery({vista:'cartas',carta:opcion.id}));
         for(const tab of root.querySelectorAll('.profile-tabs [role="tab"]'))tab.href=withQuery({vista:tab.id.slice(4)});
         root.querySelector('[data-comparar-carta]').href=withQuery({vista:'cartas'});
-        return;
-    }
-    if(el.name==='set-farmeo'||el.name==='zona-farmeo'){
-        const set=root.querySelector('[name=set-farmeo]').value;
-        let modo=root.querySelector('[name=zona-farmeo]').value;
-        if(set && !Object.hasOwn(mazmorras[modo].sets,set)){
-            modo=Object.keys(mazmorras).find(id=>Object.hasOwn(mazmorras[id].sets,set));
-        }
-        navigate(rutaFarmeo(modo,set),false,true);
-        root.querySelector('[name="'+el.name+'"]').focus({preventScroll:true});
         return;
     }
     if(el.name==='grado-pieza'||el.name==='mejora-pieza'){

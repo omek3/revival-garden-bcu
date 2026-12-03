@@ -14,30 +14,76 @@ function etiquetaRendimiento(grado) {
     return grado === 'R' ? 'de cualquier rareza' : grado === 'LR' ? 'LR' : grado + ' o superiores';
 }
 
-function ordenarPorBotin(a,b) {
-    return b.media-a.media || b.sets.length-a.sets.length || a.piso.coste-b.piso.coste ||
-        a.piso.poder-b.piso.poder || a.piso.n-b.piso.n;
+function filtrosBotin(q) {
+    return {
+        limite:Math.max(1,Math.min(15,parseInt(q.get('hasta'),10)||15)),
+        grado:rarezasFarmeo.includes(q.get('min'))?q.get('min'):'auto',
+        orden:['altura','botin'].includes(q.get('orden'))?q.get('orden'):'aguante'
+    };
+}
+
+function controlesBotin({limite,grado,orden}) {
+    return select('hasta','Piso máximo',Array.from({length:15},(_,i)=>[String(i+1),'Piso '+(i+1)]),String(limite))+
+        select('min','Rareza mínima',[['auto','La más alta disponible'],...rarezasFarmeo.map(g=>[g,g==='R'?'Cualquier rareza':g])],grado)+
+        select('orden','Priorizar',[['aguante','Más botín por aguante'],['botin','Más botín por intento'],['altura','Piso más difícil']],orden);
+}
+
+function compararBotin(a,b,{orden,grado}) {
+    if(orden==='altura' && a.piso.n!==b.piso.n)return b.piso.n-a.piso.n;
+    const diferencia=orden==='botin'?b.media-a.media:b.eficiencia-a.eficiencia;
+    return (grado==='auto'?rarezasFarmeo.indexOf(b.grado)-rarezasFarmeo.indexOf(a.grado):0) ||
+        diferencia || b.sets.length-a.sets.length || a.piso.coste-b.piso.coste || a.piso.poder-b.piso.poder;
+}
+
+function pisosObjetivo(nombres,{limite,grado,orden}) {
+    const candidatos=[];
+    for(const [modo,zona] of Object.entries(mazmorras)){
+        for(const piso of zona.pisos){
+            if(piso.n>limite)continue;
+            const grupos=new Map();
+            for(const s of nombres){
+                if(!zona.sets[s]?.pisos.includes(piso.n))continue;
+                const pieza=Object.values(CLAN.setsFarmeo[s].piezas)[0];
+                const validas=piso.rarezas.filter(g=>pieza[g] && rarezasFarmeo.indexOf(g)>=rarezasFarmeo.indexOf(grado));
+                const minima=grado==='auto'?validas.at(-1):validas[0];
+                if(!minima)continue;
+                if(!grupos.has(minima))grupos.set(minima,[]);
+                grupos.get(minima).push(s);
+            }
+            for(const [minima,sets] of grupos){
+                const media=rendimientoPiso(piso,minima);
+                candidatos.push({modo,piso,sets,grado:minima,media,eficiencia:media/piso.coste});
+            }
+        }
+    }
+    return candidatos.sort((a,b)=>compararBotin(a,b,{orden,grado}));
+}
+
+function cifraBotin(n){
+    return n.toLocaleString('es-ES',{maximumFractionDigits:2});
+}
+
+function resumenBotin(c){
+    return '<b>'+cifraBotin(c.eficiencia)+' piezas '+etiquetaRendimiento(c.grado)+' / 100 de aguante</b><small>'+
+        cifraBotin(c.media)+' / 100 intentos · '+c.piso.coste+' de aguante por intento</small>';
+}
+
+function criterioBotin({grado,orden}){
+    const motivo={aguante:'Se recomienda el mayor rendimiento por aguante.',botin:'Se prioriza el botín por intento.',altura:'Se prioriza el piso más alto.'};
+    return '<p class="caption">'+motivo[orden]+(grado==='auto'?' Para cada set se busca la rareza más alta a tu alcance.':'')+
+        ' Las medias incluyen todos los sets del piso, sin bonificación diaria. La probabilidad de cada set o pieza sigue sin verificar.</p>';
 }
 
 function planDeBuild(b, q) {
     const obtenidas = new Set((q.get('tengo') || '').split(',').map(Number));
     const pendientes = b.piezas.filter(p => !obtenidas.has(p.numero));
-    const limite = Math.max(1, Math.min(15, parseInt(q.get('hasta'),10) || 15));
-    const grado = rarezasFarmeo.includes(q.get('min')) ? q.get('min') : 'R';
+    const filtros=filtrosBotin(q);
     const faltan = new Set(pendientes.map(p => p.set));
-    const candidatos = [];
-    for (const [modo,zona] of Object.entries(mazmorras)) {
-        for (const piso of zona.pisos) {
-            if (piso.n > limite) continue;
-            const sets = [...faltan].filter(s => zona.sets[s]?.pisos.includes(piso.n) &&
-                piso.rarezas.some(g => rarezasFarmeo.indexOf(g) >= rarezasFarmeo.indexOf(grado) &&
-                    Object.values(window.CLAN.setsFarmeo[s].piezas).every(p => p[g])));
-            if (sets.length) {
-                const especiales=Object.keys(zona.sets).filter(s=>zona.sets[s].tipo==='Special' &&
-                    zona.sets[s].pisos.includes(piso.n) && !b.piezas.some(p=>p.set===s));
-                candidatos.push({modo,piso,sets,especiales,media:rendimientoPiso(piso,grado)});
-            }
-        }
+    const candidatos=pisosObjetivo(faltan,filtros);
+    for(const c of candidatos){
+        const zona=mazmorras[c.modo];
+        c.especiales=Object.keys(zona.sets).filter(s=>zona.sets[s].tipo==='Special' &&
+            zona.sets[s].pisos.includes(c.piso.n) && !b.piezas.some(p=>p.set===s));
     }
     const disponibles=[...new Set(candidatos.flatMap(c=>c.especiales))].sort();
     const pedido=q.get('extra');
@@ -46,7 +92,6 @@ function planDeBuild(b, q) {
     let comparacion;
     while (faltan.size) {
         const opciones = candidatos.map(c => ({...c,sets:c.sets.filter(s => faltan.has(s))})).filter(c => c.sets.length);
-        opciones.sort((a,b)=>(q.get('orden')==='botin'?0:b.piso.n-a.piso.n)||ordenarPorBotin(a,b));
         if (!opciones.length) break;
         // Solo se desvía una parada: el resto sigue la ruta normal de la build.
         const compartido=extra && !comparacion && opciones.find(c=>c.especiales.includes(extra));
@@ -58,7 +103,10 @@ function planDeBuild(b, q) {
         ruta.push(primero);
         primero.sets.forEach(s => faltan.delete(s));
     }
-    return {ruta,pendientes,limite,grado,faltan,candidatos,disponibles,extra,comparacion};
+    const conjunta=!extra && candidatos.find(c=>c.sets.length>1 &&
+        c.sets.every(s=>ruta.some(r=>r.sets.includes(s) && r.grado===c.grado)) &&
+        !ruta.some(r=>c.sets.every(s=>r.sets.includes(s))));
+    return {ruta,pendientes,...filtros,faltan,candidatos,disponibles,extra,comparacion,conjunta};
 }
 
 function rutaPersonaje(b, q, destino) {
@@ -119,33 +167,32 @@ function objetivoAdicional(b,plan,q) {
 }
 
 function panelDeRuta(b, plan, q) {
-    const {ruta,pendientes,limite,grado,faltan} = plan;
+    const {ruta,pendientes,faltan} = plan;
     const grupos=[['pvp','PvP · Arena'],['pve','PvE']];
     if(!b.enfoque)grupos.unshift(['','Build inicial']);
-    const controles = selectorBuild(b) + select('perfil-farmeo','Equipamiento',grupos,b.enfoque||'')+select('hasta','Piso máximo',
-        Array.from({length:15},(_,i)=>[String(i+1),'Piso '+(i+1)]),String(limite)) +
-        selectorEtapa(b)+select('min','Rareza mínima',rarezasFarmeo.map(g=>[g,g==='R'?'Cualquier rareza':g]),grado)+
-        select('orden','Priorizar',[['altura','Piso más difícil'],['botin','Más botín por intento']],q.get('orden')==='botin'?'botin':'altura');
+    const controles = selectorBuild(b) + select('perfil-farmeo','Equipamiento',grupos,b.enfoque||'')+selectorEtapa(b)+controlesBotin(plan);
     const pasos = ruta.map(c => {
         const titulo = mazmorras[c.modo].atributo + ' · Piso ' + c.piso.n;
         return '<li><a data-destino href="' + esc(rutaPersonaje(b,q,c)) + '">' + esc(titulo) + '</a><div><strong>' +
             (c.sets.length > 1 ? c.sets.length + ' sets en el mismo piso' : '1 set pendiente') +
             '</strong><span>' + c.sets.map(rotuloSet).join(' + ') + '</span>' +
             (c===plan.comparacion?.compartido?'<span class="farm-needed">También puede caer '+rotuloSet(plan.extra)+'</span>':'') +
-            '</div><div class="farm-rate"><b>' +
-            c.media.toLocaleString('es-ES')+' piezas '+etiquetaRendimiento(grado)+' / 100 intentos</b><small>' +
-            c.piso.coste + ' de aguante por intento</small></div></li>';
+            '</div><div class="farm-rate">'+resumenBotin(c)+'</div></li>';
     }).join('');
     const inventario = b.piezas.map(p => '<label><input type="checkbox" name="pieza-lista" value="' + p.numero + '"' +
         (pendientes.includes(p) ? '' : ' checked') + '><span><b>' + esc(p.objeto) + '</b><small>' +
         rotuloSet(p.set) + ' · ' + esc(p.esquina + ' · ' + stats(p.principal)) + '</small></span></label>').join('');
     const aviso = faltan.size ? '<p>Para buscar ' + [...faltan].map(rotuloSet).join(', ') +
         ', sube el límite de piso o reduce la rareza mínima.</p>' : '';
+    const conjunta=plan.conjunta;
+    const alternativa=conjunta?'<p><strong>Para buscar ambos sets a la vez</strong> · <a href="'+
+        esc(rutaPersonaje(b,q,conjunta))+'">'+mazmorras[conjunta.modo].atributo+' '+conjunta.piso.n+
+        '</a> puede dar '+conjunta.sets.map(rotuloSet).join(' y ')+'.</p>':'';
     return '<section class="farm-picker farm-plan"><div class="farm-fields">' + controles + '</div>' +
         objetivoAdicional(b,plan,q)+'<div class="route-heading"><h2>Pisos que conviene repetir</h2>' + button(charLink(b.id,b.enfoque==='pvp'?'arena-ataque':'historia')+(b.enfoque?'&enfoque='+b.enfoque:'')+(b.avanzado?'&etapa=superior':''),'Ver build','textlink') +
         '</div>' + (pasos ? '<ul class="route-stops">' + pasos + '</ul>' : '') + aviso +
         (!pendientes.length ? '<p>Ya tienes las seis piezas de esta build.</p>' : '') +
-        (pasos ? '<p class="caption">'+(q.get('orden')==='botin'?'Se prioriza el botín medio por intento.':'Se elige el piso más alto dentro de tu límite que aún puede dar un set pendiente.')+' La media incluye todos los sets del piso, sin bonificación diaria. La probabilidad de una pieza concreta sigue sin verificar.</p>' : '') +
+        alternativa+(pasos ? criterioBotin(plan) : '') +
         '<details class="farm-owned"><summary>Piezas que ya tengo · ' + (b.piezas.length-pendientes.length) + ' de ' + b.piezas.length +
         '</summary><div>' + inventario + '</div><p class="caption">El enlace de esta ruta guarda las piezas que marques.</p></details></section>';
 }

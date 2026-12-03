@@ -114,7 +114,6 @@
 .mage-menu{overscroll-behavior:contain;scrollbar-gutter:stable}
 .sectiontitle .field:has([name=enfoque]){min-width:135px}
 .setlegend .set-consulta{font:inherit;text-align:left}
-@media(min-width:901px){.farm-picker.farm-plan .farm-fields{grid-template-columns:minmax(220px,1.7fr) repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){.banner-pair{grid-template-columns:1fr;gap:0}.team-swap{grid-template-columns:1fr;gap:3px}}
 .build-card-pick{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:8px 14px;border-inline-start:3px solid var(--wine);background:var(--surface)}
 .card-art{flex:none;width:54px;height:54px;object-fit:contain}
@@ -291,6 +290,10 @@ input::placeholder{color:var(--dim);opacity:1}
 .farm-alternatives{margin-top:-10px;padding-block:12px}.farm-alternatives .farm-floor-label{margin-top:0}
 .farm-alternatives .farm-floors{align-items:stretch}.farm-floors a:has(small){align-content:center;line-height:1.1;padding:3px 8px}
 .farm-floors small{font:600 11px/1.25 var(--sans)}
+.farm-floors .farm-best{display:grid;align-content:center;gap:2px;padding:4px 10px}
+.farm-floors .farm-best::after{content:"Recomendado";font:600 11px/1.2 var(--sans)}
+.farm-current small{display:block;color:var(--dim)}
+@media(min-width:901px){.farm-picker .farm-fields{grid-template-columns:minmax(220px,1.6fr) repeat(2,minmax(0,1fr))}}
 .set-consulta{border:0;padding:6px 0;color:var(--ink);text-align:left;text-decoration:underline dotted var(--dim);text-underline-offset:4px}.set-consulta:is(:hover,:focus-visible,.estado-activo){color:var(--wine);text-decoration-style:solid}
 .farm-needed{color:var(--wine);font-size:13px;font-style:normal;font-weight:600}
 .farm-yield ul{display:flex;flex-wrap:wrap;list-style:none;gap:8px 20px;padding:0;font-variant-numeric:tabular-nums}
@@ -300,6 +303,9 @@ input::placeholder{color:var(--dim);opacity:1}
 .set-preview li span{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:700px){.farm-fields,.farm-owned>div{grid-template-columns:minmax(0,1fr)}.route-stops li{grid-template-columns:1fr auto}.route-stops li div{grid-column:1/-1;grid-row:2}.route-heading{flex-wrap:wrap}}
 @media(max-width:700px){.farm-plan .farm-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.farm-plan .field:first-child{grid-column:1/-1}}
+@media(max-width:700px){.farm-fields:has([name=set-farmeo]):has([name=hasta]){grid-template-columns:repeat(2,minmax(0,1fr))}.farm-fields .field:has([name=set-farmeo]),.farm-fields .mage-picker{grid-column:1/-1}}
+@media(max-width:420px){.farm-fields .field:has([name=min],[name=orden]){grid-column:1/-1}}
+@media(max-width:350px){.farm-picker .farm-fields>.field{grid-column:1/-1}}
 .name-toggle{color:#f2e7cf;border:1px solid #857862;border-radius:3px;min-height:40px;padding:5px 11px;white-space:nowrap;font-size:14px;margin-left:auto}
 .name-toggle:hover{border-color:var(--gold)}.name-toggle+.theme-toggle{margin-left:0}
 .mage-picker{position:relative}.mage-picker>label{color:var(--dim);text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:.095em}

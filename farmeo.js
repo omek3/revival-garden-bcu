@@ -3,18 +3,19 @@
 const mazmorras = window.CLAN.farmeo;
 const setsDeMazmorra = [...new Set(Object.values(mazmorras).flatMap(z => Object.keys(z.sets)))].sort();
 
-function rutaFarmeo(modo, set = '', piso = '') {
+function rutaFarmeo(modo, set = '', piso = '', filtros) {
     const q = new URLSearchParams();
     if (set) q.set('set', set);
     if (piso) q.set('piso', piso);
+    for(const k of ['hasta','min','orden'])if(filtros?.has(k))q.set(k,filtros.get(k));
     return '#farmeo/' + modo + (q.size ? '?' + q : '');
 }
 
 function farmeoPieza(p) {
-    const [atributo, piso] = p.primer_piso.split(' ');
-    const modo = Object.keys(mazmorras).find(id => mazmorras[id].atributo === atributo);
-    return '<a href="' + esc(rutaFarmeo(modo, p.set, piso)) + '" aria-label="' +
-        esc('Dónde conseguir ' + p.objeto + ' en ' + p.primer_piso) + '">' + esc(p.primer_piso) + '</a>';
+    const mejor=pisosObjetivo([p.set],filtrosBotin(new URLSearchParams()))[0];
+    const nombre=mazmorras[mejor.modo].atributo+' '+mejor.piso.n;
+    return '<a href="'+esc(rutaFarmeo(mejor.modo,p.set))+'" title="Primer piso: '+esc(p.primer_piso)+
+        '" aria-label="'+esc(p.objeto+' · recomendado para LR: '+nombre+' · primer piso: '+p.primer_piso)+'">'+nombre+'</a>';
 }
 
 function guiaDePisos(id, q) {
@@ -23,27 +24,39 @@ function guiaDePisos(id, q) {
     const cabecera = '<header class="pagetop farm-title"><h1>Farmeo de equipo</h1><div class="headtools">' + share() +
         '</div></header><p class="intro">Las tres mazmorras de equipo se abren al completar <i>Dangerous Dungeon</i> en el capítulo 2.</p>';
     const panel = b ? panelDeRuta(b,plan,q) : '';
-    const fuentes = '<p class="farm-sources">Datos previos al lanzamiento · 30 nov 2026. ' +
+    const fuentes = '<p class="farm-sources">Costes y medias de los 45 pisos revisados el 3 dic 2026. ' +
         source('https://www.hideoutgacha.com/games/black-clover-m/gear-guide','Sets por piso') + ' · ' +
         source('https://www.hideoutgacha.com/games/black-clover-m/stage-guide','Rendimiento por intento') + ' · ' +
         source('https://www.hideoutgacha.com/games/black-clover-m/build-planner','Piezas y stats') + '</p>';
     if (b && !plan.ruta.length) return cabecera + panel + fuentes;
     const solicitado = plan?.candidatos.find(c => c.modo === id && String(c.piso.n) === q.get('piso'));
-    const elegido = plan && (solicitado || plan.ruta.find(c=>c.modo===id) || plan.ruta[0]);
+    const elegido = plan && (solicitado || (q.has('piso') && plan.ruta.find(c=>c.modo===id)) || plan.ruta[0]);
     if (elegido && q.has('piso') && !solicitado) history.replaceState(history.state,'',rutaPersonaje(b,q,elegido));
     const set = !b && setsDeMazmorra.includes(q.get('set')) ? q.get('set') : '';
+    const filtros=filtrosBotin(q);
+    const opcionesSet=set?pisosObjetivo([set],filtros):[];
+    const mejor=opcionesSet[0];
     const zonas = Object.keys(mazmorras).filter(m => !set || Object.hasOwn(mazmorras[m].sets, set));
-    const modo = elegido?.modo || (zonas.includes(id) ? id : zonas[0]);
+    const manual=opcionesSet.find(c=>c.modo===id && String(c.piso.n)===q.get('piso'));
+    const modo = elegido?.modo || manual?.modo || mejor?.modo || (zonas.includes(id) ? id : zonas[0]);
     const zona = mazmorras[modo];
     const candidatosZona = new Map(plan?.candidatos.filter(c=>c.modo===modo).map(c=>[c.piso.n,c]) || []);
-    const pisos = zona.pisos.filter(p => b ? candidatosZona.has(p.n) : !set || zona.sets[set].pisos.includes(p.n));
-    const piso = elegido?.piso || pisos.find(p => String(p.n) === q.get('piso')) || pisos[pisos.length-1];
+    const pisos = zona.pisos.filter(p => b ? candidatosZona.has(p.n) : !set || opcionesSet.some(c=>c.modo===modo && c.piso.n===p.n));
+    const piso = elegido?.piso || manual?.piso || mejor?.piso || pisos.find(p => String(p.n) === q.get('piso')) || pisos[pisos.length-1];
+    const alternativa=manual && manual!==mejor?manual:elegido && !plan.ruta.some(c=>c.piso===piso)?elegido:null;
     const opciones = selectorBuild(null) + select('set-farmeo', 'Set que buscas', setsDeMazmorra.map(s => [s,s]), set, 'Todos los sets') +
-        select('zona-farmeo', 'Mazmorra', zonas.map(m => [m, mazmorras[m].atributo]), modo);
+        select('zona-farmeo', 'Mazmorra', zonas.filter(m=>!mejor||opcionesSet.some(c=>c.modo===m)).map(m => [m, mazmorras[m].atributo]), modo)+
+        (set?controlesBotin(filtros):'');
+    const buscador=b?'':'<div class="farm-fields">'+opciones+'</div>';
+    if(!piso)return cabecera+'<section class="farm-picker">'+buscador+'<p>Ningún piso cumple estos filtros. Sube el piso máximo o baja la rareza mínima.</p></section>'+fuentes;
+    const sugerencia=mejor?'<div class="route-heading"><h2>Piso recomendado</h2></div><ul class="route-stops"><li><a href="'+
+        esc(rutaFarmeo(mejor.modo,set,mejor.piso.n,q))+'">'+mazmorras[mejor.modo].atributo+' · Piso '+mejor.piso.n+
+        '</a><div>'+rotuloSet(set)+'</div><div class="farm-rate">'+resumenBotin(mejor)+'</div></li></ul>'+criterioBotin(filtros):'';
     function enlacePiso(p) {
         const cantidad = candidatosZona.get(p.n)?.sets.length || 0;
         const coincidencia = cantidad > 1 ? cantidad+' sets' : '';
-        return '<a href="' + esc(b ? rutaPersonaje(b,q,{modo,piso:p}) : rutaFarmeo(modo, set, p.n)) +
+        const recomendado=b?plan.ruta.some(c=>c.modo===modo && c.piso.n===p.n):mejor?.modo===modo && mejor.piso.n===p.n;
+        return '<a '+(recomendado?'class="farm-best" title="Recomendado" ':'')+'href="' + esc(b ? rutaPersonaje(b,q,{modo,piso:p}) : rutaFarmeo(modo, set, p.n,q)) +
             '" aria-label="Piso ' + p.n + (coincidencia?', '+coincidencia+' pendientes':'') + '"' +
             (p.n === piso.n ? ' aria-current="step"' : '') + '>' + p.n +
             (coincidencia?'<small>'+coincidencia+'</small>':'') + '</a>';
@@ -56,12 +69,15 @@ function guiaDePisos(id, q) {
     const botin = Object.entries(zona.sets).filter(([,s]) => s.pisos.includes(piso.n))
         .sort(([a],[b]) => Number(buscados.has(b)) - Number(buscados.has(a)));
     const objetos = botin.map(([nombre,s]) => {
+        const objetivo=pisosObjetivo([nombre],filtros)[0];
+        const enlace=objetivo && nombre!==set?'<div class="caption"><a href="'+esc(rutaFarmeo(objetivo.modo,nombre,'',q))+'">Recomendado · '+
+            mazmorras[objetivo.modo].atributo+' '+objetivo.piso.n+' ('+objetivo.grado+')</a></div>':'';
         const rarezas = piso.rarezas.filter(g => grados[s.tipo].includes(g));
         const necesarias = plan?.pendientes.filter(p => p.set === nombre) || [];
         return '<li><div><button type="button" class="set-consulta" data-conjunto="' + esc(nombre) + '" data-grado="' +
             esc(rarezas.at(-1)) + '"><strong>' + rotuloSet(nombre) + '</strong></button>' +
             (necesarias.length ? '<em class="farm-needed">En tu build · '+ necesarias.length +' por conseguir</em>' :
-                nombre===plan?.extra ? '<em class="farm-needed">Tu objetivo adicional</em>' : '') + '</div><span>' + tipos[s.tipo] +
+                nombre===plan?.extra ? '<em class="farm-needed">Tu objetivo adicional</em>' : '') + enlace + '</div><span>' + tipos[s.tipo] +
             '<small>' + rarezas.join(' · ') + '</small></span></li>';
     });
     const oleadas = piso.oleadas.map((ola,i) => {
@@ -73,9 +89,10 @@ function guiaDePisos(id, q) {
     const medias = piso.rarezas.map(g => '<li><b>' + esc(g) + '</b> ' +
         (piso.medias[g]*100).toLocaleString('es-ES',{maximumFractionDigits:2}) + '</li>');
     return cabecera + panel + '<section class="farm-picker'+(b?' farm-alternatives':'')+'" aria-label="Buscar pisos">' +
-        (b ? '' : '<div class="farm-fields">' + opciones + '</div>') +
+        buscador+sugerencia+
         '<div class="farm-floor-label" id="pisos-label">'+filterGlyph('portal')+' '+tituloPisos+'</div><div class="farm-floors" role="group" aria-labelledby="pisos-label">'+
-        pisos.map(enlacePiso).join('')+'</div></section>' +
+        pisos.map(enlacePiso).join('')+'</div>'+
+        (alternativa?'<p class="farm-current">En este piso · '+resumenBotin(alternativa)+'</p>':'')+'</section>' +
         '<section class="farm-stage" aria-label="Detalle del piso">' + sectionTitle('Mazmorra de ' + zona.atributo + ' · Piso ' + piso.n) +
         '<div class="farm-columns"><section><h3>Sets que pueden caer</h3><ul class="farm-loot">' + objetos.join('') +
         '</ul><p class="caption">Señala o pulsa un set para ver sus bonos, piezas y stats.</p>' +
