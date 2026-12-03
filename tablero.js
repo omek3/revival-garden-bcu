@@ -134,26 +134,10 @@ function compararFinales(b){
         '<p>La '+source('https://www.taptap.cn/moment/738782424116232780','guía china de TapTap')+' propone mezclar pares durante la progresión. El '+source('https://www.reddit.com/r/BlackCloverMobile/comments/1g2w45o/','debate sobre ocho piezas')+' destaca la quinta substat. Son referencias de otras versiones.</p>'+
         '<p class="caption">ARISE '+(b.paginas_pdf.length?'(págs. '+b.paginas_pdf[0]+'–'+(b.paginas_pdf[0]+1)+')':'(sin ficha equivalente identificada)')+' sirve de referencia para la colocación. Aplicamos los bonos de Undead.</p></details></section>';
 }
-const emblemasVectoriales=new Set([
-    "Magic Beast's Nightmare","Secret of the Deep Sea","The Great Merchant's Collection",
-    "Academy's New Semester","Nomad Jester","Millionaire's Luxury Item"
-]);
-const emblemasAnteriores=new Set([
-    'Scorching Sky','Ancient Hunter',"The Ice Mansion's Remains","Noble's Inheritance",
-    'Resolute Judge',"Nature's Wonders"
-]);
-const emblemasOriginales=new Set(["Ancient Mage's Relics",'Sprouting Mystic Tree',"Traveler's Essentials",'Ominous Gear']);
-function notaIconoSet(s){
-    if(emblemasAnteriores.has(s))return 'Emblema de Black Clover M pendiente de confirmar en Undead.';
-    if(!emblemasVectoriales.has(s) && !emblemasOriginales.has(s))return 'Se muestra una pieza del set hasta confirmar su emblema en Undead.';
-    return '';
-}
 function iconoSet(s){
     if(!Object.hasOwn(CLAN.setsFarmeo,s))return '';
     const slug=s.toLowerCase().replaceAll("'","").replace(/[^a-z0-9]+/g,'-');
-    const formato=emblemasVectoriales.has(s)?'svg':'webp';
-    const nota=notaIconoSet(s);
-    return '<img class="set-icon" alt="" width="24" height="24" '+(nota?'title="'+nota+'" ':'')+'src="assets/sets/'+slug+'.'+formato+'">';
+    return '<img class="set-icon" alt="" width="24" height="24" src="assets/sets/'+slug+'.webp?v=undead-1">';
 }
 function criterioEspecial(b){
     const m=mage.get(b.id);
