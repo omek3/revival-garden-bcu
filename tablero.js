@@ -12,7 +12,8 @@ function buildDeRuta(q){
 function iconoSet(s){
     if(!Object.hasOwn(CLAN.setsFarmeo,s))return '';
     const slug=s.toLowerCase().replaceAll("'","").replace(/[^a-z0-9]+/g,'-');
-    return '<img class="set-icon" alt="" width="24" height="24" src="assets/sets/'+slug+'.webp">';
+    const formato=slug==='magic-beasts-nightmare'?'svg':'webp';
+    return '<img class="set-icon" alt="" width="24" height="24" src="assets/sets/'+slug+'.'+formato+'">';
 }
 function selectorEtapa(b){
     return select('etapa','Etapa de equipo',[['','Inicial'],['superior','Superior · piso 10+']],b.avanzado?'superior':'');
