@@ -75,6 +75,7 @@ function filterSymbol(name,id){
         if(a && iconoAccion(a))return iconoAccion(a);
     }
     if(name==='modo')return modeSymbol(id);
+    if(name==='talentos')return modeSymbol(modosDeTalento[id]);
     if(name==='orden'&&id==='altura')return filterGlyph('portal');
     if(name==='tier')return '<span class="tier-emblem">'+tierMark(id)+'</span>';
     if(name==='min'&&id==='R')return filterGlyph('layers');
@@ -243,7 +244,7 @@ function character(m,mode,vista){
     const origen='<details><summary>Obtención y fuentes</summary><p>'+esc(m.obtencion)+'</p><p>'+esc(m.evidencia_rol)+'</p>'+source(m.fuente_rol,'Evidencia de rol')+' '+source(m.fuente_obtencion,'Obtención')+' '+source(r['Fuente kit'],'Kit de referencia')+(m.kit_catalogo?' <a href="catalogo.html#'+esc(m.kit_catalogo.split('#')[1])+'">Catálogo de habilidades →</a>':'')+'</details>';
     const paneles=[
         ['build','Equipamiento',buildView(b)],['kit','Habilidades',habilidades(m,r)],['cartas','Cartas',cartas(m,r,b,splitRoute().q.get('carta'))],
-        ['stats','Estadísticas',estadisticas(m)],['progreso','Progresión',progresionPerfil(m)],
+        ['talentos','Talentos',talentosPerfil(m,mode)],['stats','Estadísticas',estadisticas(m)],['progreso','Progresión',progresionPerfil(m)],
         ['inversion','Tier e inversión',inversion+origen],['equipos','Equipos ('+withTeam.length+')',equipos]
     ];
     const actual=paneles.some(([id])=>id===vista)?vista:b?'build':m.ficha?'kit':'inversion';
@@ -416,6 +417,12 @@ root.addEventListener('change',e=>{
         return;
     }
     if(!el.matches('select'))return;
+    if(el.name==='talentos'){
+        const modo=modosDeTalento[el.value];
+        navigate(withQuery({modo,enfoque:el.value==='arena'?'pvp':'pve'}),true,true);
+        root.querySelector('[name=talentos]').focus({preventScroll:true});
+        return;
+    }
     if(el.name==='perfil-farmeo'){
         const {q}=splitRoute();
         q.set('enfoque',el.value);q.delete('tengo');

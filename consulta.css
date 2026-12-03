@@ -351,3 +351,16 @@ input::placeholder{color:var(--dim);opacity:1}
   .tier-filters>.field:first-child{grid-column:1/-1}
   .tier-filters .filterswitch{padding-inline:12px}
 }
+.talento-ramas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,48px)}
+.talento-ramas section{border-block-start:1px solid var(--line);padding-block:14px}
+.talento-ramas h3{margin:0 0 12px}
+.talento-ramas dl,.talento-ramas dd{margin:0}
+.talento-ramas dt:not(:first-child){margin-top:14px}
+.talento-ramas dd{margin-top:3px;color:var(--dim);line-height:1.45}
+.talento-prioridad{max-width:80ch;line-height:1.55;margin-block:16px 22px}
+#vista-talentos>.sectiontitle{flex-wrap:wrap;gap:12px}
+#vista-talentos .field{min-width:min(100%,190px)}
+@media(max-width:680px){
+  .talento-ramas{grid-template-columns:1fr;gap:0}
+  .talento-ramas section{padding-block:12px}
+}

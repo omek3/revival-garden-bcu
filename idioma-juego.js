@@ -54,7 +54,7 @@
         const anterior=originales.get(n);
         const base=anterior&&n.data===anterior.salida?anterior.base:n.data;
         let salida=base;
-        if(idioma==='es')salida=base.replace(patron,t=>nombresJuegoES[t]);
+        if(idioma==='es')salida=padre.dataset.talentoEs || base.replace(patron,t=>nombresJuegoES[t]);
         else if(padre.dataset.nombreEstado && padre.lastChild===n)salida=estado(padre.dataset.nombreEstado);
         if(salida!==n.data)n.data=salida;
         if(base!==salida||anterior)originales.set(n,{base,salida});
