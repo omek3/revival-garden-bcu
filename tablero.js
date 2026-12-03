@@ -30,7 +30,7 @@ function elegirPar(b,url){
     const opciones=paresAtaque.map(([k,t,set,uso,bono])=>{
         const activo=b.etapa===k;
         return '<a data-par="'+k+'" href="'+esc(url(k))+'"'+(activo?' aria-current="true"':'')+'>'+
-            '<strong>'+rotuloSet(set)+'</strong><span>'+esc(bono)+'</span><small>'+esc(uso)+(activo?' · En uso':k==='siete'&&b.final.recomendada===k?' · Recomendado':'')+'</small></a>';
+            '<strong>'+rotuloSet(set)+'</strong><span>'+esc(bono)+'</span><small>'+esc(uso)+(activo?' · En uso':b.final.recomendada===k?' · Recomendado':'')+'</small></a>';
     }).join('');
     return '<section class="pair-picker"><h3>Elige el tercer par del tablero de 7 piezas de ataque</h3>'+
         '<div role="group" aria-label="Elegir tercer par ofensivo">'+opciones+'</div>'+

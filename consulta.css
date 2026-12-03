@@ -491,3 +491,13 @@ input::placeholder{color:var(--dim);opacity:1}
 .study td{white-space:nowrap}
 .study summary:focus-visible,.study-modes a:focus-visible,.study-scroll:focus-visible{outline:2px solid var(--wine);outline-offset:2px}
 @media(max-width:680px){.study-pair{grid-template-columns:1fr}.study-pair article+article{border:0;border-top:1px solid var(--line)}.study th,.study td{padding:7px 5px}.study{overflow-wrap:anywhere}.profile-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.duelo-par [data-resultado-par] h3{font-size:clamp(1.25rem,2vw,1.65rem);line-height:1.3}
+.duelo-par .study-scroll{margin-bottom:4px}
+.duelo-par tbody tr:first-child{background:var(--surface);font-weight:bold}
+.duelo-par .ajuste-par fieldset{border:0;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.duelo-par legend{font-weight:bold;padding:5px 0}
+.duelo-par label{display:grid;gap:4px;min-width:0}
+.duelo-par input{width:100%;min-width:0}
+@media(max-width:660px){.duelo-par .ajuste-par fieldset{grid-template-columns:repeat(2,minmax(0,1fr))}.duelo-par table,.duelo-par tbody,.duelo-par tr,.duelo-par td,.duelo-par th{display:block}.duelo-par thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.duelo-par tr{padding:6px 10px;border-bottom:1px solid var(--line)}.duelo-par :is(td,th){text-align:left;padding:4px 0;border:0}.duelo-par td:nth-child(2)::before{content:'Crítico efectivo · '}.duelo-par td:nth-child(3)::before{content:'Daño medio · '}}
+.duelo-par .par-fijo{display:inline-block}

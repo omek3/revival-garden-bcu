@@ -54,7 +54,7 @@ function mostrarEstudio(id,d){
     '<p>En las 945 filas de daño normal publicadas, la diferencia máxima frente a Hideout es del 0,34 %. Se usaron los coeficientes visibles de cada golpe. Hay entradas compartidas entre escenarios. Esta comprobación no valida los ciclos, la supervivencia ni la elección de sets. Es una aproximación a la herramienta comunitaria. El orden de DEF PEN, la acumulación de bonos y algunas interacciones del servidor siguen sin verificar.</p>'+
     '<p>Curación y barrera se calculan con el coeficiente de la habilidad a nivel 1 por receptor. El aguante estima qué daño previo a DEF agota los HP. Quedan fuera la IA, parte de las pasivas, efectos por turno, inmunidades y la secuencia real de SP. En Gauche se usan coeficientes de referencia para el modelo. Consulta los golpes de Hideout por separado.</p>'+
     [source(d.url+'#build','Ficha del mago'),source(url+'damage-calculator','Calculadora'),source(url+'build-planner','Planificador'),source(url+'gear-guide','Equipamiento'),source(url+'beginner-guide','Estadísticas')].join(' · ');
-    return '<h2>Cálculos de equipo</h2><div class="study-modes" role="group" aria-label="Escenario del estudio">'+nav+'</div>'+
+    const general=
     '<p>'+esc(d.nota)+'</p><p><b>Opción del ensayo</b> · '+esc(a.eleccion[0])+' piezas · '+sets(a.eleccion.slice(4))+'</p>'+
     (id==='103202'?'<p><a href="'+esc(withQuery({vista:'build',etapa:'rescate'}))+'">Ver el tablero de rescate y dónde farmearlo →</a></p>':'')+'<h3>Comparación de '+esc(a.criterio)+'</h3><p class="caption">Estimación con líneas medias · LR 125 · '+(t.Ciclos.length?desc[mode]:'Se maximiza la cifra indicada sin exigir apertura ni rescate.')+' Los sets del ensayo pueden diferir de tu selección en Equipamiento.</p>'+
     '<div class="study-pair">'+card(7,'siete')+card(8,'ocho')+'</div><p><b>'+verdict+'</b></p>'+threshold+
@@ -65,4 +65,7 @@ function mostrarEstudio(id,d){
     (t.Supervivencia.length?fold('Supervivencia ante tres impactos','<p>El primer golpe llega sin protección activa. Tras sobrevivir se permite una cura o barrera propia cuando corresponde. Sin críticos ni apoyo externo.</p>'+table('HP tras cada impacto',['Plan','Daño bruto','DEF ignorada','HP restantes'],t.Supervivencia.map(v=>[esc(v.objetivo)+'<small>'+esc(v.equipo)+'</small>',num(v.impactoBruto),100*v.DEFignorada+' %',esc(v.HPtrasCadaGolpe)]))):'')+
     (t.Sensibilidad.length?fold('Qué cambia con el nivel y la calidad de las piezas',table('Sensibilidad del resultado',['Cambio y opción por función','Siete','Ocho'],t.Sensibilidad.map(v=>[esc(v.prueba)+'<small>'+esc(v.eleccion)+'</small>',num(v.valor7),num(v.valor8)]))):'')+
     fold('Fórmulas, supuestos y fuentes',method);
+    const yami=esYamiEstudiado(id);
+    return '<h2>'+(yami?'Qué par equipar':'Cálculos de equipo')+'</h2><div class="study-modes" role="group" aria-label="Escenario del estudio">'+nav+'</div>'+
+        (yami?panelParYami(id,mode)+fold('Estudio general · siete u ocho piezas, rotaciones y fórmulas',general):general);
 }
