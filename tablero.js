@@ -3,13 +3,13 @@
 function buildDeModo(b,enfoque,etapa){
     if(!b || !['pvp','pve'].includes(enfoque))return b;
     const clave=enfoque==='pvp'?'Arena':'PvE',final=b.finales[clave];
-    if(etapa==='mixto'&&!final.planes.mixto)etapa=final.recomendada;
+    if(etapa==null || (etapa==='mixto'&&!final.planes.mixto))etapa=final.recomendada;
     const completo=Object.hasOwn(final.planes,etapa);
     const avanzado=completo?final.planes[etapa]:etapa==='superior'?b.superior[clave]:null;
     return {...b,enfoque,clave,final,completo,etapa:avanzado?etapa:'',avanzado,piezas:avanzado?.piezas||b.piezasModo[clave],substats:avanzado?.prioridad||b.ajustes[clave].prioridad};
 }
 function buildDeRuta(q){
-    const b=buildDeModo(builds.find(x=>x.id===q.get('build')),q.get('enfoque')||(q.has('etapa')?'pve':''),q.get('etapa'));
+    const b=buildDeModo(builds.find(x=>x.id===q.get('build')),q.get('enfoque')||(q.has('etapa')?'pve':''),q.get('etapa')||'');
     if(!b?.completo)return b;
     return {...b,piezas:b.piezas.filter(p=>!p.libre),libres:b.piezas.filter(p=>p.libre)};
 }
@@ -30,6 +30,51 @@ function bonosActivos(piezas){
         return '<li>'+n+' × '+nombreSet(s,'LR')+' · '+bonos.join(' ')+'</li>';
     }).join('');
 }
+// Resumen de los bonos que distinguen los tableros. Los valores completos están en el desglose.
+function rasgoTablero(piezas){
+    const tiene=(s,n)=>piezas.filter(p=>p.set===s).length>=n;
+    if(tiene("Traveler's Essentials",4))return 'SPD +4 % en el primer turno';
+    if(tiene('Ominous Gear',4))return 'Daño +15 % y principales de HP y DEF';
+    if(tiene('Resolute Judge',2))return 'CRIT Rate +10 % y CRIT DMG +5 % extra';
+    if(tiene("The Great Merchant's Collection",4))return 'Fortificación y DEF del set de cuatro';
+    if(piezas.length===8)return 'Hasta 5 substats extra a T4 frente a 7';
+    if(tiene('Secret of the Deep Sea',2))return 'Curación +25 % y par de HP';
+    return 'Pares de HP y DEF para sobrevivir';
+}
+function resumenTableros(b,etapas,planes,principal,totales){
+    const rec=b.final.recomendada;
+    const tarjetas=etapas.map(([k,v])=>{
+        const piezas=planes[k].piezas,t=totales(piezas,0);
+        const cifras=[principal,'DEF','HP'].filter(s=>t[s]).map(s=>formaNumero(String(t[s]))+' '+esc(s)).join(' · ');
+        const estado=[k===rec?'Recomendada':'',k===b.etapa?'En pantalla':''].filter(Boolean).join(' · ');
+        return '<a class="board-choice" href="'+esc(withQuery({etapa:k,enfoque:b.enfoque,comparar:null}))+'"'+(k===b.etapa?' aria-current="true"':'')+'>'+
+            '<strong>'+esc(v.replace(' · ',' piezas · '))+'</strong><span>'+esc(rasgoTablero(piezas))+'</span><span class="board-values">'+cifras+'</span>'+'<small>'+estado+'</small>'+'</a>';
+    }).join('');
+    const activos=lista=>{
+        const efectos=[];
+        for(const s of new Set(lista.map(p=>p.set))){
+            const n=lista.filter(p=>p.set===s).length;
+            for(const [min,efecto] of Object.entries(CLAN.equipo.bonos[s])){
+                if(n>=Number(min))efectos.push(s==="Traveler's Essentials"?
+                    (min==='2'?'SPD +20 % durante un turno si sufres un estado alterado.':'SPD +4 % en el primer turno.'):efecto);
+            }
+        }
+        return efectos;
+    };
+    const cambios=etapas.filter(([k])=>planes[k].piezas.length===7).map(([k,v])=>{
+        const a=totales(planes[k].piezas,0),z=totales(planes.ocho.piezas,0);
+        const delta=[principal,'DEF','HP'].map(s=>[s,(z[s]||0)-(a[s]||0)]).filter(([,n])=>n)
+            .map(([s,n])=>(n>0?'+':'−')+formaNumero(String(Math.abs(n)))+' '+esc(s)).join(', ');
+        const antes=activos(planes[k].piezas),despues=activos(planes.ocho.piezas);
+        const pierde=antes.filter(x=>!despues.includes(x)),gana=despues.filter(x=>!antes.includes(x));
+        return '<div><b>Desde '+esc(v.replace('7 · ','7 de ').toLowerCase())+'</b> '+delta+
+            '<span>'+(pierde.length?'Bonos que pierdes · '+esc(pierde.join(' ')):'')+
+            (gana.length?' Bonos que ganas · '+esc(gana.join(' ')):'')+'</span></div>';
+    }).join('');
+    return '<div role="group" class="board-options" aria-label="Elegir tablero de equipo">'+tarjetas+'</div>'+
+        '<div class="board-delta"><strong>Al pasar a 8 piezas</strong>'+cambios+'</div>'+
+        '<small class="board-basis">Recomendación provisional · Principales LR +12 sin trascender, antes de bonos y substats.</small>';
+}
 function compararFinales(b){
     const etapas=etapasFinales(b),rec=b.final.recomendada;
     const enlace=(k,v)=>'<a href="'+esc(withQuery({etapa:k,enfoque:b.enfoque}))+'"'+(b.etapa===k?' aria-current="true"':'')+'>'+esc(v)+'</a>';
@@ -49,9 +94,9 @@ function compararFinales(b){
         const piezas=planes[k].piezas,a=totales(piezas,0),z=totales(piezas,4);
         return '<tr><th scope="row">'+enlace(k,v)+'</th>'+[a[principal],z[principal],z.DEF,z.HP].map(x=>'<td>'+formaNumero(String(x||0))+'</td>').join('')+'</tr>';
     }).join('');
-    return '<section class="late-plan"><div class="late-choice"><strong>'+b.clave+' · Recomendación provisional</strong>'+enlace(rec,recomendada)+'</div>'+
-        '<p>'+textoConSets(b.final.uso)+'</p><p><b>Tablero seleccionado.</b> '+textoConSets(b.avanzado.motivo)+'</p>'+
-        '<details'+(splitRoute().q.get('comparar')==='1'?' open':'')+'><summary>Comparar 6, 7 y 8 piezas · principales y bonos</summary><div class="late-scroll" tabindex="0" role="region" aria-label="Comparativa de equipo"><table><thead><tr><th>Tablero</th><th>'+esc(principal)+' T0</th><th>'+esc(principal)+' T4</th><th>DEF T4</th><th>HP T4</th></tr></thead><tbody>'+filas+'</tbody></table></div>'+
+    return '<section class="late-plan">'+
+        resumenTableros(b,etapas,planes,principal,totales)+'<p>'+textoConSets(b.final.uso)+' '+textoConSets(b.avanzado.motivo)+'</p>'+
+        '<details'+(splitRoute().q.get('comparar')==='1'?' open':'')+'><summary>Ver bonos completos, trascendencia y fuentes</summary><div class="late-scroll" tabindex="0" role="region" aria-label="Comparativa de equipo"><table><thead><tr><th>Tablero</th><th>'+esc(principal)+' T0</th><th>'+esc(principal)+' T4</th><th>DEF T4</th><th>HP T4</th></tr></thead><tbody>'+filas+'</tbody></table></div>'+
         '<p class="caption">Suma de principales LR +12 sin trascender (T0) y con trascendencia máxima (T4). No incluye bonos, accesorios ni substats. Si hay dos tipos de ataque, el total supone que eliges el mismo en todas las piezas.</p>'+
         etapas.map(([k,v])=>'<p><b>'+enlace(k,v)+'</b> · '+textoConSets(planes[k].motivo)+'</p><ul class="active-bonuses">'+bonosActivos(planes[k].piezas)+'</ul>').join('')+
         '<p>Una pieza LR +12 admite cuatro substats y una quinta a T4. Los cuadrados tienen límites menores en algunas líneas de crítico. Compara la misma habilidad contra el mismo objetivo, con los mismos beneficios y SP.</p>'+

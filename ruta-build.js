@@ -322,7 +322,7 @@ function panelDeRuta(b, plan, q) {
         esc(rutaPersonaje(b,q,conjunta))+'">'+mazmorras[conjunta.modo].atributo+' '+conjunta.piso.n+
         '</a> puede dar '+conjunta.sets.map(rotuloSet).join(' y ')+'.</p>':'';
     return '<section class="farm-picker farm-plan"><div class="farm-fields">' + controles + '</div>' +
-        (b.libres?.length?'<p><strong>'+b.libres.length+' piezas libres</strong> · '+b.libres.map(p=>esc(p.esquina+' · '+p.huella+' '+stats(p.principal))).join(' / ')+'. Sirve cualquier set. Abajo solo se buscan las piezas que activan bonos.</p>':'')+objetivoAdicional(b,plan,q)+'<div class="route-heading"><h2>Pisos que conviene repetir</h2>' + button(charLink(b.id,b.enfoque==='pvp'?'arena-ataque':'historia')+(b.enfoque?'&enfoque='+b.enfoque:'')+(b.avanzado?'&etapa='+b.etapa:''),'Ver build','textlink') +
+        (b.libres?.length?'<p><strong>'+b.libres.length+' piezas libres</strong> · '+b.libres.map(p=>esc(p.esquina+' · '+p.huella+' '+stats(p.principal))).join(' / ')+'. Sirve cualquier set. Abajo solo se buscan las piezas que activan bonos.</p>':'')+objetivoAdicional(b,plan,q)+'<div class="route-heading"><h2>Pisos que conviene repetir</h2>' + button(charLink(b.id,b.enfoque==='pvp'?'arena-ataque':'historia')+(b.enfoque?'&enfoque='+b.enfoque:'')+(b.avanzado?'&etapa='+b.etapa:'&etapa=inicial'),'Ver build','textlink') +
         '</div>' + (pasos ? '<ul class="route-stops">' + pasos + '</ul>' : '') + aviso +
         (!pendientes.length && b.completo?'<p>Ya tienes todas las piezas de los conjuntos recomendados.</p>':!pendientes.length ? '<p>Ya tienes las seis piezas de esta build.</p>' : '') +
         alternativa+(pasos ? criterioBotin(plan)+compararPisos(plan.candidatos,c=>rutaPersonaje(b,q,c)) : '') +

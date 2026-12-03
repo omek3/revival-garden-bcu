@@ -378,6 +378,11 @@ document.addEventListener('click',async e=>{
     const a=e.target.closest('a[href^="#"]');
     if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
     e.preventDefault();if(a.hash==='#contenido'){root.focus();return}
+    if(a.matches('.board-choice')){
+        if(a.hash!==location.hash)navigate(a.hash,false,true);
+        root.querySelector('.board-choice[aria-current]')?.focus({preventScroll:true});
+        return;
+    }
     if(a.hasAttribute('data-destino')){
         if(a.hash!==location.hash)navigate(a.hash,false,true);
         const titulo=root.querySelector('.farm-stage h2');
@@ -429,6 +434,11 @@ root.addEventListener('change',e=>{
         return;
     }
     if(!el.matches('select'))return;
+    if(el.name==='etapa' && splitRoute().parts[0]==='personaje'){
+        navigate(withQuery({etapa:el.value||'inicial',comparar:null}),true,true);
+        root.querySelector('[name=etapa]').focus({preventScroll:true});
+        return;
+    }
     if(el.name==='etapa' && splitRoute().parts[0]==='farmeo'){
         const {q}=splitRoute();
         if(el.value)q.set('etapa',el.value);else q.delete('etapa');
@@ -440,7 +450,7 @@ root.addEventListener('change',e=>{
     }
     if(el.name==='talentos'){
         const modo=modosDeTalento[el.value];
-        navigate(withQuery({modo,enfoque:el.value==='arena'?'pvp':'pve'}),true,true);
+        navigate(withQuery({modo,etapa:null,comparar:null,enfoque:el.value==='arena'?'pvp':'pve'}),true,true);
         root.querySelector('[name=talentos]').focus({preventScroll:true});
         return;
     }
@@ -454,11 +464,7 @@ root.addEventListener('change',e=>{
     if(el.name==='enfoque'){
         const actual=splitRoute().q.get('modo')||'historia';
         const modo=el.value==='pvp'?(actual.startsWith('arena-')?actual:'arena-ataque'):(actual.startsWith('arena-')?'historia':actual);
-        const q=splitRoute().q,b=builds.find(x=>x.id===splitRoute().parts[1]);
-        const anterior=(q.get('enfoque')|| (actual.startsWith('arena-')?'pvp':'pve'))==='pvp'?'Arena':'PvE',siguiente=el.value==='pvp'?'Arena':'PvE';
-        const cambio={enfoque:el.value,modo};
-        if(b && q.get('etapa')===b.finales[anterior].recomendada)cambio.etapa=b.finales[siguiente].recomendada;
-        navigate(withQuery(cambio),true,true);
+        navigate(withQuery({enfoque:el.value,modo,etapa:null,comparar:null}),true,true);
         root.querySelector('[name=enfoque]').focus({preventScroll:true});
         return;
     }
@@ -516,7 +522,7 @@ root.addEventListener('change',e=>{
         root.querySelector('[name=modo]').focus({preventScroll:true});
         return;
     }
-    const url=el.name==='modo'&&page==='tiers'?modeLink(page,el.value)+(location.hash.includes('?')?'?'+splitRoute().q:''):withQuery(page==='personaje'&&el.name==='modo'?{modo:el.value,enfoque:el.value.startsWith('arena-')?'pvp':'pve'}:{[el.name]:el.value});
+    const url=el.name==='modo'&&page==='tiers'?modeLink(page,el.value)+(location.hash.includes('?')?'?'+splitRoute().q:''):withQuery(page==='personaje'&&el.name==='modo'?{modo:el.value,etapa:null,comparar:null,enfoque:el.value.startsWith('arena-')?'pvp':'pve'}:{[el.name]:el.value});
     navigate(url,true,true);root.querySelector('select[name="'+el.name+'"]')?.focus({preventScroll:true});
 });
 root.addEventListener('input',e=>{
