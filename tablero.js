@@ -9,11 +9,26 @@ function buildDeModo(b,enfoque,etapa){
 function buildDeRuta(q){
     return buildDeModo(builds.find(x=>x.id===q.get('build')),q.get('enfoque')||(q.get('etapa')==='superior'?'pve':''),q.get('etapa'));
 }
+const emblemasVectoriales=new Set([
+    "Magic Beast's Nightmare","Secret of the Deep Sea","The Great Merchant's Collection",
+    "Academy's New Semester","Nomad Jester","Millionaire's Luxury Item"
+]);
+const emblemasAnteriores=new Set([
+    'Scorching Sky','Ancient Hunter',"The Ice Mansion's Remains","Noble's Inheritance",
+    'Resolute Judge',"Nature's Wonders"
+]);
+const emblemasOriginales=new Set(["Ancient Mage's Relics",'Sprouting Mystic Tree',"Traveler's Essentials",'Ominous Gear']);
+function notaIconoSet(s){
+    if(emblemasAnteriores.has(s))return 'Emblema de Black Clover M pendiente de confirmar en Undead.';
+    if(!emblemasVectoriales.has(s) && !emblemasOriginales.has(s))return 'Se muestra una pieza del set hasta confirmar su emblema en Undead.';
+    return '';
+}
 function iconoSet(s){
     if(!Object.hasOwn(CLAN.setsFarmeo,s))return '';
     const slug=s.toLowerCase().replaceAll("'","").replace(/[^a-z0-9]+/g,'-');
-    const formato=slug==='magic-beasts-nightmare'?'svg':'webp';
-    return '<img class="set-icon" alt="" width="24" height="24" src="assets/sets/'+slug+'.'+formato+'">';
+    const formato=emblemasVectoriales.has(s)?'svg':'webp';
+    const nota=notaIconoSet(s);
+    return '<img class="set-icon" alt="" width="24" height="24" '+(nota?'title="'+nota+'" ':'')+'src="assets/sets/'+slug+'.'+formato+'">';
 }
 function selectorEtapa(b){
     return select('etapa','Etapa de equipo',[['','Inicial'],['superior','Superior · piso 10+']],b.avanzado?'superior':'');

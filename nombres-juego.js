@@ -16,7 +16,7 @@ const nombresJuegoES = {
   "Ominous Gear": "Equipo ominoso",
   "The Great Merchant's Collection": "Colección del gran mercader",
   "The Ice Mansion's Remains": "Restos de la mansión de hielo",
-  "Secret of the Deep Sea": "Secreto de las profundidades",
+  "Secret of the Deep Sea": "Secreto del mar profundo",
   "Noble's Inheritance": "Herencia de la nobleza",
   "Resolute Judge": "Juez implacable",
   "Nature's Wonders": "Maravillas de la naturaleza",

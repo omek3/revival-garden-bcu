@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 130" width="464" height="520">
+  <title>Millionaire’s Luxury Item</title>
+  <defs>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#ffda98"/><stop offset="1" stop-color="#4a3930"/>
+    </linearGradient>
+    <radialGradient id="face" cy=".3" r=".68">
+      <stop stop-color="#ffb153"/><stop offset=".55" stop-color="#774525"/><stop offset="1" stop-color="#29242a"/>
+    </radialGradient>
+    <filter id="glow" x="-.5" y="-.5" width="2" height="2">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <g id="mark">
+      <path d="m36 38 16 6 6-13 6 13 16-6-8 14H44Zm10 19h24v5H60l-2 31-3-31h-9Z"/>
+    <path id="wing" d="m21 50 26 22 3 16-20-10-3-7 12 6-14-15Zm10 31 17 9-11-2Z"/>
+    <use href="#wing" transform="translate(116 0) scale(-1 1)"/>
+    </g>
+  </defs>
+  <path d="M58 2 113 34v62l-55 32L3 96V34Z" fill="url(#rim)" stroke="#302729" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M58 9 107 37v56l-49 28-49-28V37Z" fill="url(#face)"/>
+  <use href="#mark" color="#ff9227" fill="#ff9227" filter="url(#glow)"/>
+  <use href="#mark" color="#fff1bc" fill="#fff8db"/>
+</svg>

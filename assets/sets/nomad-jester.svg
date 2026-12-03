@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 130" width="464" height="520">
+  <title>Nomad Jester</title>
+  <defs>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#ffda98"/><stop offset="1" stop-color="#4a3930"/>
+    </linearGradient>
+    <radialGradient id="face" cy=".3" r=".68">
+      <stop stop-color="#ffb153"/><stop offset=".55" stop-color="#774525"/><stop offset="1" stop-color="#29242a"/>
+    </radialGradient>
+    <filter id="glow" x="-.5" y="-.5" width="2" height="2">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <g id="mark">
+      <path d="M41 78Q37 56 26 71 27 49 52 55 58 31 35 39 64 22 70 55 91 46 94 69 83 56 75 78Z"/>
+    <path d="M42 82h32v7H42Z"/><circle cx="25" cy="74" r="4"/><circle cx="34" cy="39" r="4"/><circle cx="95" cy="72" r="4"/>
+    </g>
+  </defs>
+  <path d="M58 2 113 34v62l-55 32L3 96V34Z" fill="url(#rim)" stroke="#302729" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M58 9 107 37v56l-49 28-49-28V37Z" fill="url(#face)"/>
+  <use href="#mark" color="#ff9227" fill="#ff9227" filter="url(#glow)"/>
+  <use href="#mark" color="#fff1bc" fill="#fff8db"/>
+</svg>

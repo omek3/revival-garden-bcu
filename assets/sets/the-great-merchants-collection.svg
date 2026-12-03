@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 132" width="480" height="528">
+  <title>The Great Merchant’s Collection</title>
+  <defs>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#b2dfff"/>
+      <stop offset="1" stop-color="#597ac5"/>
+    </linearGradient>
+    <linearGradient id="face" x2=".3" y2="1">
+      <stop stop-color="#89bdec"/>
+      <stop offset=".53" stop-color="#4766ae"/>
+      <stop offset="1" stop-color="#304788"/>
+    </linearGradient>
+    <radialGradient id="gem">
+      <stop stop-color="#32ffff"/>
+      <stop offset=".55" stop-color="#20c6cd"/>
+      <stop offset="1" stop-color="#00707d"/>
+    </radialGradient>
+  </defs>
+  <path d="M57 2 111 33v62l-54 31L3 95V33Z" fill="url(#rim)" stroke="#252e50" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M57 10 104 37v54l-47 27-47-27V37Z" fill="url(#face)"/>
+  <path d="M57 10 104 37 57 64 10 37Z" fill="#97c9ee" opacity=".51"/>
+  <path d="M10 91 57 64 104 91 57 118Z" fill="#29377a" opacity=".42"/>
+  <path d="M104 37v54L57 64Z" fill="#3b4593" opacity=".23"/>
+  <path d="M28 45Q57 21 86 45L81 50Q57 32 33 50Z" fill="white"/>
+  <path d="M31 56 57 48 83 56V65Q83 83 57 99 31 83 31 65Z" fill="white"/>
+  <path d="m81 72 6 1 6 9 11 1 1 10 9 5v7l-9 5-1 10-10 1-7 9h-6l-7-9-10-1-1-10-9-5v-7l9-5 1-10 11-1Z" fill="url(#gem)" stroke="#152638" stroke-width="4" stroke-linejoin="round"/>
+  <path d="m84 76 5 15 6 5 15 5-15 5-6 5-5 16-5-16-6-5-15-5 15-5 6-5Z" fill="#a7ffff"/>
+  <path d="m84 77 3 15 6 6 16 3-16 3-6 6-3 16-3-16-6-6-16-3 16-3 6-6Z" fill="white"/>
+  <path d="m84 89 9 12-9 12-9-12Z" fill="#05e6fa"/>
+</svg>

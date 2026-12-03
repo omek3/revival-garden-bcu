@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 130" width="464" height="520">
+  <title>Academy’s New Semester</title>
+  <defs>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#ffda98"/><stop offset="1" stop-color="#4a3930"/>
+    </linearGradient>
+    <radialGradient id="face" cy=".3" r=".68">
+      <stop stop-color="#ffb153"/><stop offset=".55" stop-color="#774525"/><stop offset="1" stop-color="#29242a"/>
+    </radialGradient>
+    <filter id="glow" x="-.5" y="-.5" width="2" height="2">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <g id="mark">
+      <path d="m32 79 46-46 13 13-46 46Z" fill="none" stroke="currentColor" stroke-width="5"/>
+    <path d="m69 43 6 6m-15 3 5 5m-15 4 6 6m-15 3 5 5" stroke="currentColor" stroke-width="3"/>
+    <path d="m30 30 14 5 43 43-10 10-43-43Z" stroke="#ce792f" stroke-width="2"/>
+    </g>
+  </defs>
+  <path d="M58 2 113 34v62l-55 32L3 96V34Z" fill="url(#rim)" stroke="#302729" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M58 9 107 37v56l-49 28-49-28V37Z" fill="url(#face)"/>
+  <use href="#mark" color="#ff9227" fill="#ff9227" filter="url(#glow)"/>
+  <use href="#mark" color="#fff1bc" fill="#fff8db"/>
+</svg>

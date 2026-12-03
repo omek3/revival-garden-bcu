@@ -338,9 +338,11 @@ function contenidoAyudaSet(btn) {
     });
     const contenido = document.createElement('div');
     contenido.className = 'set-preview';
+    const nota = notaIconoSet(nombre);
     contenido.innerHTML = '<strong class="estado-titulo">' + rotuloSet(nombre) + '</strong>' +
         s.bonos.map((v,i) => '<p><b>' + (2+i*2) + ' piezas</b> · ' + esc(v) + '</p>').join('') +
         '<h4>Stat principal a +0 · ' + esc(grado) + '</h4><ul>' + piezas.join('') +
-        '</ul><small>Probabilidad por pieza e intento · Sin verificar</small>';
+        '</ul><small>Probabilidad por pieza e intento · Sin verificar</small>' +
+        (nota ? '<small>' + esc(nota) + '</small>' : '');
     return contenido;
 }
