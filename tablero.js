@@ -2,12 +2,65 @@
 
 function buildDeModo(b,enfoque,etapa){
     if(!b || !['pvp','pve'].includes(enfoque))return b;
-    const clave=enfoque==='pvp'?'Arena':'PvE';
-    const avanzado=etapa==='superior'?b.superior[clave]:null;
-    return {...b,enfoque,avanzado,piezas:avanzado?.piezas||b.piezasModo[clave],substats:b.ajustes[clave].prioridad};
+    const clave=enfoque==='pvp'?'Arena':'PvE',final=b.finales[clave];
+    if(etapa==='mixto'&&!final.planes.mixto)etapa=final.recomendada;
+    const completo=Object.hasOwn(final.planes,etapa);
+    const avanzado=completo?final.planes[etapa]:etapa==='superior'?b.superior[clave]:null;
+    return {...b,enfoque,clave,final,completo,etapa:avanzado?etapa:'',avanzado,piezas:avanzado?.piezas||b.piezasModo[clave],substats:avanzado?.prioridad||b.ajustes[clave].prioridad};
 }
 function buildDeRuta(q){
-    return buildDeModo(builds.find(x=>x.id===q.get('build')),q.get('enfoque')||(q.get('etapa')==='superior'?'pve':''),q.get('etapa'));
+    const b=buildDeModo(builds.find(x=>x.id===q.get('build')),q.get('enfoque')||(q.has('etapa')?'pve':''),q.get('etapa'));
+    if(!b?.completo)return b;
+    return {...b,piezas:b.piezas.filter(p=>!p.libre),libres:b.piezas.filter(p=>p.libre)};
+}
+function etapasFinales(b){
+    const f=b.final||b.finales.PvE;
+    return [['superior','6 · Superior'],...(f.planes.mixto?[['mixto',f.planes.mixto.piezas[0].set==="Traveler's Essentials"?'7 · Apertura':'7 · Equilibrio']]:[]),
+        ['siete',f.planes.siete.piezas.some(p=>p.set==='Resolute Judge')?'7 · Ataque':f.planes.siete.piezas[0].set==='Secret of the Deep Sea'?'7 · Curación':'7 · Resistencia'],['ocho','8 · Más substats']];
+}
+function selectorEtapa(b){
+    const rec=(b.final||b.finales.PvE).recomendada;
+    return select('etapa','Etapa de equipo',[['','Inicial'],...etapasFinales(b).map(([k,v])=>[k,v+(k===rec?' · Recomendada':'')])],b.etapa||'');
+}
+function bonosActivos(piezas){
+    const grupos=new Map();
+    for(const p of piezas)grupos.set(p.set,(grupos.get(p.set)||0)+1);
+    return [...grupos].filter(([,n])=>n>=2).map(([s,n])=>{
+        const bonos=Object.entries(CLAN.equipo.bonos[s]).filter(([min])=>n>=Number(min)).map(([,texto])=>esc(texto));
+        return '<li>'+n+' × '+nombreSet(s,'LR')+' · '+bonos.join(' ')+'</li>';
+    }).join('');
+}
+function compararFinales(b){
+    const etapas=etapasFinales(b),rec=b.final.recomendada;
+    const enlace=(k,v)=>'<a href="'+esc(withQuery({etapa:k,enfoque:b.enfoque}))+'"'+(b.etapa===k?' aria-current="true"':'')+'>'+esc(v)+'</a>';
+    const recomendada=etapas.find(([k])=>k===rec)[1];
+    if(!b.avanzado)return '<p class="late-entry">Con el tablero completo en '+b.clave+' recomendamos '+enlace(rec,recomendada)+'. '+'<a href="'+esc(withQuery({etapa:rec,enfoque:b.enfoque,comparar:'1'}))+'">Comparar 7 y 8 piezas</a>'+'</p>';
+    const planes={superior:b.superior[b.clave],...b.final.planes};
+    const principal=stats(b.piezas[0].principal);
+    const totales=(piezas,t)=>{
+        const sum={};
+        for(const p of piezas){
+            const d=CLAN.equipo.piezas[p.objeto].LR,k=stats(p.principal);
+            sum[k]=(sum[k]||0)+d.base[k.split(' o ')[0]]+d.mejora[12]+d.trans[t];
+        }
+        return sum;
+    };
+    const filas=etapas.map(([k,v])=>{
+        const piezas=planes[k].piezas,a=totales(piezas,0),z=totales(piezas,4);
+        return '<tr><th scope="row">'+enlace(k,v)+'</th>'+[a[principal],z[principal],z.DEF,z.HP].map(x=>'<td>'+formaNumero(String(x||0))+'</td>').join('')+'</tr>';
+    }).join('');
+    return '<section class="late-plan"><div class="late-choice"><strong>'+b.clave+' · Recomendación provisional</strong>'+enlace(rec,recomendada)+'</div>'+
+        '<p>'+textoConSets(b.final.uso)+'</p><p><b>Tablero seleccionado.</b> '+textoConSets(b.avanzado.motivo)+'</p>'+
+        '<details'+(splitRoute().q.get('comparar')==='1'?' open':'')+'><summary>Comparar 6, 7 y 8 piezas · principales y bonos</summary><div class="late-scroll" tabindex="0" role="region" aria-label="Comparativa de equipo"><table><thead><tr><th>Tablero</th><th>'+esc(principal)+' T0</th><th>'+esc(principal)+' T4</th><th>DEF T4</th><th>HP T4</th></tr></thead><tbody>'+filas+'</tbody></table></div>'+
+        '<p class="caption">Suma de principales LR +12 sin trascender (T0) y con trascendencia máxima (T4). No incluye bonos, accesorios ni substats. Si hay dos tipos de ataque, el total supone que eliges el mismo en todas las piezas.</p>'+
+        etapas.map(([k,v])=>'<p><b>'+enlace(k,v)+'</b> · '+textoConSets(planes[k].motivo)+'</p><ul class="active-bonuses">'+bonosActivos(planes[k].piezas)+'</ul>').join('')+
+        '<p>Una pieza LR +12 admite cuatro substats y una quinta a T4. Los cuadrados tienen límites menores en algunas líneas de crítico. Compara la misma habilidad contra el mismo objetivo, con los mismos beneficios y SP.</p>'+
+        (planes.siete.piezas.some(p=>p.set==='Resolute Judge')?
+        '<p><b>Cuándo pasar a ocho.</b> A LR +12 pierdes 199 de ataque plano frente a siete de ataque (235 a T4), además del tercer par. La pieza extra puede compensarlo con ATK % o MATK %, crítico y penetración. Comprueba el daño medio de la rotación completa.</p>'+
+        '<p>Si vienes de cuatro '+nombreSet('Ominous Gear','LR')+', el umbral es distinto. Si el 15 % multiplica el daño por separado, un golpe de 100.000 antes del bono pasa a 115.000. La nueva build debe superar ese resultado contra el mismo rival. Otros modificadores pueden cambiar el umbral. '+source('https://www.hideoutgacha.com/games/black-clover-m/damage-calculator','Calculadora de daño')+'</p>':'')+
+        '<p><b>Equipo observado en la beta.</b> '+(b.betaEquipo?textoConSets(b.betaEquipo.sets.join(' + '))+' fue la combinación más usada ('+b.betaEquipo.cuentas+' cuentas). Hideout no separa esos sets por modo.':'Sin combinación publicada para esta variante en la muestra consultada.')+' '+source(b.fuente_build,'Hideout · beta del 25 de noviembre')+'</p>'+
+        '<p>La '+source('https://www.taptap.cn/moment/738782424116232780','guía china de TapTap')+' propone mezclar pares durante la progresión. El '+source('https://www.reddit.com/r/BlackCloverMobile/comments/1g2w45o/','debate sobre ocho piezas')+' destaca la quinta substat. Son referencias de otras versiones.</p>'+
+        '<p class="caption">ARISE '+(b.paginas_pdf.length?'(págs. '+b.paginas_pdf[0]+'–'+(b.paginas_pdf[0]+1)+')':'(sin ficha equivalente identificada)')+' sirve de referencia para la colocación. Aplicamos los bonos de Undead.</p></details></section>';
 }
 const emblemasVectoriales=new Set([
     "Magic Beast's Nightmare","Secret of the Deep Sea","The Great Merchant's Collection",
@@ -29,9 +82,6 @@ function iconoSet(s){
     const formato=emblemasVectoriales.has(s)?'svg':'webp';
     const nota=notaIconoSet(s);
     return '<img class="set-icon" alt="" width="24" height="24" '+(nota?'title="'+nota+'" ':'')+'src="assets/sets/'+slug+'.'+formato+'">';
-}
-function selectorEtapa(b){
-    return select('etapa','Etapa de equipo',[['','Inicial'],['superior','Superior · piso 10+']],b.avanzado?'superior':'');
 }
 function criterioEspecial(b){
     const m=mage.get(b.id);
@@ -65,7 +115,7 @@ function datosPieza(p,grado,nivel){
 }
 function ayudaPieza(b,p,grado,nivel,cantidad){
     const info=datosPieza(p,grado,nivel);
-    const alternativa=info.opciones.length>1?'Puede salir con '+info.opciones.join(' o ')+'. ':'';
+    const alternativa=(p.libre?'Pieza libre. El set mostrado es intercambiable. ':'')+(info.opciones.length>1?'Puede salir con '+info.opciones.join(' o ')+'. ':'');
     const bonos=window.CLAN.equipo.bonos[p.set];
     return '<small class="tip-kicker">Pieza '+p.numero+' · '+esc(p.esquina)+' · '+esc(grado)+' +'+nivel+'</small>'+
         '<strong class="tip-name">'+esc(p.objeto)+'</strong><div class="tip-main"><span>Principal recomendada</span><b>'+esc(info.principal)+'</b></div>'+
@@ -85,7 +135,7 @@ function board(b,sets,grado,nivel){
     const tiles=b.piezas.map(p=>{
         const [w,h]=p.huella.split(' × ').map(Number);
         const celda='grid-column:'+(p.esquina.charCodeAt(0)-64)+' / span '+w+';grid-row:'+p.esquina.slice(1)+' / span '+h;
-        return '<button type="button" class="piece set-'+nombres.indexOf(p.set)+'" data-pieza="'+p.numero+'" aria-label="'+esc('Pieza '+p.numero+', '+p.objeto+', '+p.esquina)+'" aria-describedby="tip-pieza-'+p.numero+'" style="'+celda+'"><b>'+p.numero+'</b><img src="'+esc(p.icono)+'" alt=""></button>';
+        return '<button type="button" class="piece set-'+(p.libre?'libre':nombres.indexOf(p.set))+'" data-pieza="'+p.numero+'" aria-label="'+esc('Pieza '+p.numero+', '+p.objeto+', '+p.esquina)+'" aria-describedby="tip-pieza-'+p.numero+'" style="'+celda+'"><b>'+p.numero+'</b><img src="'+esc(p.icono)+'" alt=""></button>';
     }).join('');
     const tips=b.piezas.map(p=>'<div role="tooltip" hidden class="gear-tip" id="tip-pieza-'+p.numero+'">'+ayudaPieza(b,p,grado,nivel,sets[p.set])+'</div>').join('');
     const abiertas=b.avanzado?.abiertas;
@@ -94,14 +144,14 @@ function board(b,sets,grado,nivel){
     const bloqueadas=abiertas?filas.flatMap(y=>Array.from({length:6},(_,x)=>abiertas.includes((y-1)*8+x)?'':'<div class="blocked" style="grid-column:'+(x+1)+';grid-row:'+y+'"></div>')).join(''):'<div class="blocked" style="grid-column:5 / span 2;grid-row:5"></div>';
     return '<div class="boardframe"><div class="boardletters" aria-hidden="true"><i></i>'+[...'ABCDEF'].map(x=>'<b>'+x+'</b>').join('')+'</div><div class="boardwrap"><div class="boardnums" style="grid-template-rows:repeat('+alto+',1fr)" aria-hidden="true">'+filas.map(n=>'<b>'+n+'</b>').join('')+'</div><div class="board" style="grid-template-rows:repeat('+alto+',1fr);aspect-ratio:6/'+alto+'" role="group" aria-label="Tablero de equipo, seis columnas y '+alto+' filas">'+tiles+bloqueadas+'</div></div>'+tips+'</div>';
 }
-function equipoBuild(b,grado=b.avanzado?'SSR':'R',nivel=0){
+function equipoBuild(b,grado=b.completo?'LR':b.avanzado?'SSR':'R',nivel=b.completo?12:0){
     const sets={};
     for(const p of b.piezas)sets[p.set]=(sets[p.set]||0)+1;
-    const leyenda=Object.entries(sets).map(([s,n],i)=>'<div class="setlegend set-'+i+'"><b>'+n+'×</b><div><strong>'+nombreSet(s,grado)+'</strong><small>Piezas '+b.piezas.filter(p=>p.set===s).map(p=>p.numero).join(', ')+'</small></div></div>').join('');
-    const filas=b.piezas.map(p=>'<li data-fila-pieza="'+p.numero+'"><span>'+esc(p.esquina)+'</span><strong>'+esc(p.objeto)+'</strong><b>'+esc(datosPieza(p,grado,nivel).principal)+'</b><small>'+farmeoPieza(p)+'</small></li>').join('');
+    const leyenda=Object.entries(sets).filter(([,n])=>!b.completo||n>1).map(([s,n],i)=>'<div class="setlegend set-'+i+'"><b>'+n+'×</b><div><strong>'+nombreSet(s,grado)+'</strong><small>Piezas '+b.piezas.filter(p=>p.set===s).map(p=>p.numero).join(', ')+'</small></div></div>').join('');
+    const filas=b.piezas.map(p=>'<li data-fila-pieza="'+p.numero+'"><span>'+esc(p.esquina)+'</span><strong>'+esc(p.objeto)+(p.libre?' · libre':'')+'</strong><b>'+esc(datosPieza(p,grado,nivel).principal)+'</b><small>'+(p.libre?'Cualquier set':farmeoPieza(p))+'</small></li>').join('');
     return '<div class="buildgrid"><div><div class="boardlabel">Tablero de equipo</div>'+board(b,sets,grado,nivel)+
-        '<p class="board-help">Señala una pieza o enfócala con Tab para ver sus stats y bonos. Haz clic para fijar la ayuda.</p><p class="caption">'+(b.avanzado?'Las seis piezas caben desde SSR rango '+b.avanzado.rango+' y también en un mago UR o LR. Si aún te faltan casillas, empieza por el primer par.':'SSR rango 0 o SR rango 4 · E5 y F5 bloqueadas')+'</p>'+
-        (b.avanzado?'':b.transicion.map(x=>'<p class="caption">'+inline(x)+'</p>').join(''))+'</div><div><div class="sethead">'+leyenda+'</div>'+
+        '<p class="board-help">Señala una pieza o enfócala con Tab para ver sus stats y bonos. Haz clic para fijar la ayuda.</p><p class="caption">'+(b.completo?'36 casillas · SSR rango 4, UR o LR. Las piezas grises son intercambiables.':b.avanzado?'Las seis piezas caben desde SSR rango '+b.avanzado.rango+' y también en un mago UR o LR. Si aún te faltan casillas, empieza por el primer par.':'SSR rango 0 o SR rango 4 · E5 y F5 bloqueadas')+'</p>'+
+        (b.avanzado?'':b.transicion.map(x=>'<p class="caption">'+inline(x)+'</p>').join(''))+'</div><div><div class="sethead">'+leyenda+'</div>'+(b.completo?'<p class="caption"><b>Piezas libres.</b> Usa cualquier set con la misma forma y principal. Los objetos grises son ejemplos.</p>':'')+
         '<p class="prior"><b>Substats por prioridad</b>'+esc(stats(b.substats))+'</p>'+controlesEquipo(b,grado,nivel)+
         '<div class="piece-head"><span>Pieza y posición</span><span>Main stat</span><span>Piso LR</span></div><ol class="parts">'+filas+'</ol>'+
         '<p class="caption">Cuando aparecen dos pisos, repite el 15 si lo completas con regularidad. Mientras tanto, usa el 12.</p>'+

@@ -32,7 +32,7 @@
         const {q}=splitRoute();
         const params=new URLSearchParams({enfoque:q.get('enfoque')==='pvp'?'pvp':'pve'});
         for(const k of ['hasta','min','orden'])if(q.has(k))params.set(k,q.get(k));
-        if(q.get('etapa')==='superior')params.set('etapa','superior');
+        if(q.has('etapa'))params.set('etapa',q.get('etapa'));
         const destino=b?rutaPersonaje(b,params):rutaFarmeo('equipo-poder','','',q);
         if(id===splitRoute().q.get('build')){cerrar();campo().value='';}
         else navigate(destino,false,true);

@@ -54,12 +54,13 @@ function compararBotin(a,b,{orden,grado}) {
 // Una pieza usada por varios magos solo ocupa una entrada en la tabla de botín.
 const usoEquipo=new Map();
 for(const b of CLAN.builds){
-    for(const [etapa,modos] of [['Inicial',b.piezasModo],['Superior',b.superior]]){
+    for(const [etapa,modos] of [['Inicial',b.piezasModo],['Superior',b.superior],...Object.entries(b.finales).flatMap(([modo,f])=>Object.entries(f.planes).map(([k,v])=>[k==='ocho'?'8 piezas':'7 piezas',{[modo]:v}]))]){
         for(const [modo,config] of Object.entries(modos)){
             for(const p of config.piezas||config){
+                if(p.libre)continue;
                 if(!usoEquipo.has(p.set))usoEquipo.set(p.set,{piezas:new Set(),magos:new Map()});
                 const uso=usoEquipo.get(p.set);
-                if(etapa==='Superior')uso.piezas.add(p.objeto);
+                if(etapa!=='Inicial')uso.piezas.add(p.objeto);
                 if(!uso.magos.has(b.id))uso.magos.set(b.id,new Set());
                 uso.magos.get(b.id).add(etapa+' · '+modo);
             }
@@ -190,7 +191,7 @@ function motivoPiso(mejor,opciones){
 function guiaEndgame(){
     return '<p><strong>Farmea el 15 si lo completas con regularidad. Si aún no puedes, repite el 12.</strong> Ajusta el piso máximo a tu progreso. Para cada set se comprueba dónde cae y qué rarezas admite.</p>'+
         '<details><summary>Resultados del clan en Poder · 250 intentos</summary>'+
-        '<p>En el piso 15 obtuvimos 8 piezas LR de sets superiores en 100 intentos (0,57 por 100 de aguante). En el 12 obtuvimos 8 en 150 intentos (0,41). Si exigimos las formas de las builds, la diferencia se reduce a 0,43 frente a 0,41.</p>'+
+        '<p>En el piso 15 obtuvimos 8 piezas LR de sets superiores en 100 intentos (0,57 por 100 de aguante). En el 12 obtuvimos 8 en 150 intentos (0,41). Con las formas de las builds originales, la diferencia se reducía a 0,43 frente a 0,41.</p>'+
         '<p>Son resultados provisionales con bonos del 6 % y del 9 %. Aplicamos la misma prioridad a Técnica y Sentido como orientación. La comparación por piso estima el reparto suponiendo igual probabilidad por pieza de la misma rareza, sin bono diario.</p></details>';
 }
 
@@ -199,7 +200,7 @@ function criterioBotin({grado,orden}){
         '<p class="caption">La prioridad 15 → 12 sigue la experiencia del clan en Poder y se aplica también a Técnica y Sentido. Las cifras de la tabla estiman el botín con reparto uniforme y pueden favorecer otro piso. Cuentan tu objetivo y las piezas de otros sets superiores usadas en las builds.</p>';
     const motivo={objetivo:'Se priorizan las piezas útiles por cada 100 de aguante entre los pisos que dan tu objetivo.',aguante:'Se prioriza el botín total por aguante.',botin:'Se prioriza el botín total por intento.',altura:'Se prioriza el piso más alto.'};
     return '<p class="caption">'+motivo[orden]+(grado==='auto'?' Para cada set se busca la rareza más alta a tu alcance.':'')+
-        ' Cuentan tu objetivo y las piezas de otros sets usadas en alguna de las 28 builds superiores de Arena o PvE. Las piezas iniciales, situacionales o sin identificar solo suman si son tu objetivo.</p>'+
+        ' Cuentan tu objetivo y las piezas de otros sets usadas en las configuraciones avanzadas de los 28 magos en Arena o PvE. Las piezas iniciales, situacionales o sin identificar solo suman si son tu objetivo.</p>'+
         '<p class="caption">Estimación con igual probabilidad por pieza dentro de cada rareza, antes de las stats y sin el bono diario. El porcentaje mide la parte útil del botín. La probabilidad de conseguir una pieza concreta en un intento sigue sin verificar.</p>'+
         '<details><summary>Cómo influye el número de piezas posibles</summary><p>Para cada rareza multiplicamos el botín medio por la proporción de piezas que buscas. Un set completo cuenta como cuatro piezas. En una build solo cuentan las que te faltan. Al marcar una como conseguida se recalcula la ruta.</p><p>Usamos la guía de equipo para localizar los sets y el recuento de piezas de la guía de pisos para estimar el reparto. Las listas no siempre coinciden. En Técnica y Sentido, la guía de equipo sitúa especiales desde el 13 y el recuento de LR aumenta en el 14. Comprueba el botín del 13 en el juego si buscas un especial.</p></details>';
 }
@@ -243,7 +244,7 @@ function planDeBuild(b, q) {
 function rutaPersonaje(b, q, destino) {
     const params = new URLSearchParams(q);
     params.set('build', b.id);
-    if(b.avanzado)params.set('etapa','superior');
+    if(b.avanzado)params.set('etapa',b.etapa);
     params.delete('set');
     if (destino) params.set('piso', destino.piso.n);
     else params.delete('piso');
@@ -321,9 +322,9 @@ function panelDeRuta(b, plan, q) {
         esc(rutaPersonaje(b,q,conjunta))+'">'+mazmorras[conjunta.modo].atributo+' '+conjunta.piso.n+
         '</a> puede dar '+conjunta.sets.map(rotuloSet).join(' y ')+'.</p>':'';
     return '<section class="farm-picker farm-plan"><div class="farm-fields">' + controles + '</div>' +
-        objetivoAdicional(b,plan,q)+'<div class="route-heading"><h2>Pisos que conviene repetir</h2>' + button(charLink(b.id,b.enfoque==='pvp'?'arena-ataque':'historia')+(b.enfoque?'&enfoque='+b.enfoque:'')+(b.avanzado?'&etapa=superior':''),'Ver build','textlink') +
+        (b.libres?.length?'<p><strong>'+b.libres.length+' piezas libres</strong> · '+b.libres.map(p=>esc(p.esquina+' · '+p.huella+' '+stats(p.principal))).join(' / ')+'. Sirve cualquier set. Abajo solo se buscan las piezas que activan bonos.</p>':'')+objetivoAdicional(b,plan,q)+'<div class="route-heading"><h2>Pisos que conviene repetir</h2>' + button(charLink(b.id,b.enfoque==='pvp'?'arena-ataque':'historia')+(b.enfoque?'&enfoque='+b.enfoque:'')+(b.avanzado?'&etapa='+b.etapa:''),'Ver build','textlink') +
         '</div>' + (pasos ? '<ul class="route-stops">' + pasos + '</ul>' : '') + aviso +
-        (!pendientes.length ? '<p>Ya tienes las seis piezas de esta build.</p>' : '') +
+        (!pendientes.length && b.completo?'<p>Ya tienes todas las piezas de los conjuntos recomendados.</p>':!pendientes.length ? '<p>Ya tienes las seis piezas de esta build.</p>' : '') +
         alternativa+(pasos ? criterioBotin(plan)+compararPisos(plan.candidatos,c=>rutaPersonaje(b,q,c)) : '') +
         '<details class="farm-owned"><summary>Piezas que ya tengo · ' + (b.piezas.length-pendientes.length) + ' de ' + b.piezas.length +
         '</summary><div>' + inventario + '</div><p class="caption">El enlace de esta ruta guarda las piezas que marques.</p></details></section>';

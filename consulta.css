@@ -379,3 +379,28 @@ input::placeholder{color:var(--dim);opacity:1}
 .build-controls{display:flex;flex-wrap:wrap;gap:12px;max-width:100%}
 .sectiontitle:has(.build-controls){flex-wrap:wrap;gap:12px}
 .build-controls .field{min-width:0}
+
+/* Comparación de tableros */
+.gear-sheet .set-libre{--tile:#b3b7bb;--edge:#656c71}
+.late-entry,.late-plan{border-left:3px solid var(--wine);padding:6px 16px;margin:12px 0 18px}
+.late-entry a,.late-choice a,.late-scroll a{font-weight:700}
+.late-choice{display:flex;align-items:baseline;gap:5px 16px;flex-wrap:wrap}
+.late-plan p{max-width:98ch;margin:8px 0}
+.late-plan details{margin:6px 0 0;padding:0;border:0}
+.late-plan summary{font-weight:650;cursor:pointer}
+.late-scroll{overflow:auto;max-width:100%;margin:10px 0}
+.late-scroll table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:min(100%,760px)}
+.late-scroll :is(th,td){text-align:right;white-space:nowrap;padding:7px 12px;border-bottom:1px solid var(--dim)}
+.late-scroll th:first-child{text-align:left}
+.late-scroll tr:has([aria-current]){background:var(--surface);box-shadow:inset 3px 0 var(--wine)}
+.build-controls .field:has([name=etapa]){width:min(100%,310px);max-width:100%}
+@media(max-width:640px){.late-plan,.late-entry{padding:4px 10px}.late-scroll :is(th,td){padding:6px}.build-controls{max-width:100%;flex-wrap:wrap}}
+
+@media(min-width:760px){.sectiontitle .build-controls{width:auto;max-width:none;flex-wrap:nowrap;align-items:end}.sectiontitle .build-controls .field:has([name=enfoque]){width:155px}}
+.late-plan p{max-width:110ch;line-height:1.45}
+.late-choice a{font-size:1.1em}
+.late-plan summary{color:var(--wine)}
+.late-entry a:last-child{margin-inline-start:1em}
+
+.active-bonuses{list-style:none;padding:0 0 0 14px;margin:4px 0 20px;border-left:1px solid var(--dim)}
+.active-bonuses li{margin:4px 0;line-height:1.5}

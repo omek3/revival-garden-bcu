@@ -226,11 +226,11 @@ function buildView(b){
     const enfoque=['pvp','pve'].includes(q.get('enfoque'))?q.get('enfoque'):q.get('modo')?.startsWith('arena-')?'pvp':'pve';
     const variante=buildDeModo(b,enfoque,q.get('etapa')),ajuste=b.ajustes[enfoque==='pvp'?'Arena':'PvE'];
     const control='<div class="build-controls">'+select('enfoque','Build para',[['pvp','PvP · Arena'],['pve','PvE']],enfoque)+selectorEtapa(variante)+'</div>';
-    return '<section>'+sectionTitle(variante.avanzado?'Build desde el piso 10':'Build de primera semana',control)+
-        (variante.avanzado?'<p>'+textoConSets(variante.avanzado.motivo)+'</p><p class="caption">Propuesta basada en los bonos de set. Compara tus stats finales antes del cambio. Una pieza superior SSR a +0 puede rendir menos que tu normal LR mejorada.</p>':'')+cartaDestacada(b)+
+    return '<section>'+sectionTitle(variante.completo?'Tablero de '+variante.piezas.length+' piezas':variante.avanzado?'Build desde el piso 10':'Build de primera semana',control)+
+        compararFinales(variante)+cartaDestacada(b)+
         '<div class="gear-sheet" data-build="'+esc(b.id)+'" data-enfoque="'+enfoque+'">'+equipoBuild(variante)+'</div>'+
-        '<section class="mode-advice"><h3>Cuándo usar esta configuración</h3><p>'+textoConSets(ajuste.cuando)+'</p></section>'+
-        '<details><summary>Comparar los ajustes de PvP y PvE</summary><div class="twocol adjustments">'+Object.entries(b.ajustes).map(([k,a])=>'<section><h3>'+esc(k)+'</h3><p>'+textoConSets(variante.avanzado?b.superior[k].motivo:a.cambio)+'</p><p>'+textoConSets(a.prioridad)+'</p><p>'+textoConSets(a.cuando)+'</p></section>').join('')+'</div></details>'+
+        (variante.completo?'<details><summary>Qué cambia entre Arena y PvE</summary>'+['Arena','PvE'].map(k=>{const f=b.finales[k],r=f.recomendada,v=f.planes[r]||b.superior[k];return '<p><b>'+k+' · '+v.piezas.length+' piezas</b> · '+textoConSets(f.uso)+'</p>';}).join('')+'</details>':        '<section class="mode-advice"><h3>Cuándo usar esta configuración</h3><p>'+textoConSets(ajuste.cuando)+'</p></section>'+
+        '<details><summary>Comparar los ajustes de PvP y PvE</summary><div class="twocol adjustments">'+Object.entries(b.ajustes).map(([k,a])=>'<section><h3>'+esc(k)+'</h3><p>'+textoConSets(variante.avanzado?b.superior[k].motivo:a.cambio)+'</p><p>'+textoConSets(a.prioridad)+'</p><p>'+textoConSets(a.cuando)+'</p></section>').join('')+'</div></details>')+
         (variante.avanzado?criterioEspecial(b):'')+
         '<details><summary>Build inicial y mejoras posteriores</summary><p>'+textoConSets(b.decision)+'</p><p>'+textoConSets(b.mejorar)+'</p>'+source(b.fuente_build,'Build de referencia')+(b.paginas_pdf.length?' · Arise, p. '+b.paginas_pdf.join(', '):'')+'</details>'+zoom(b.imagen,'Ampliar build original')+'</section>';
 }
@@ -454,7 +454,11 @@ root.addEventListener('change',e=>{
     if(el.name==='enfoque'){
         const actual=splitRoute().q.get('modo')||'historia';
         const modo=el.value==='pvp'?(actual.startsWith('arena-')?actual:'arena-ataque'):(actual.startsWith('arena-')?'historia':actual);
-        navigate(withQuery({enfoque:el.value,modo}),true,true);
+        const q=splitRoute().q,b=builds.find(x=>x.id===splitRoute().parts[1]);
+        const anterior=(q.get('enfoque')|| (actual.startsWith('arena-')?'pvp':'pve'))==='pvp'?'Arena':'PvE',siguiente=el.value==='pvp'?'Arena':'PvE';
+        const cambio={enfoque:el.value,modo};
+        if(b && q.get('etapa')===b.finales[anterior].recomendada)cambio.etapa=b.finales[siguiente].recomendada;
+        navigate(withQuery(cambio),true,true);
         root.querySelector('[name=enfoque]').focus({preventScroll:true});
         return;
     }
