@@ -22,7 +22,7 @@ function etapasFinales(b,todas=false){
     const f=b.final||b.finales.PvE;
     const ataque=paresAtaque.filter(([k])=>todas||k===(esPen(b.etapa)?b.etapa:'siete')).map(([k,t])=>[k,'7 · '+t]);
     return [['superior','6 · Superior'],...(f.planes.mixto?[['mixto',f.planes.mixto.piezas[0].set==="Traveler's Essentials"?'7 · Apertura':'7 · Equilibrio']]:[]),
-        ...(f.pruebaPen?ataque:[['siete',f.planes.siete.piezas[0].set==='Secret of the Deep Sea'?'7 · Curación':'7 · Resistencia']]),['ocho','8 · Más substats']];
+        ...(f.pruebaPen?ataque:[['siete',f.planes.siete.piezas[0].set==='Secret of the Deep Sea'?'7 · Curación':'7 · Resistencia']]),...(f.planes.rescate?[['rescate','7 · Rescate']]:[]),['ocho','8 · Más substats']];
 }
 function esPen(k){return k==='pen'||k==='defpen';}
 function elegirPar(b,url){
@@ -58,6 +58,7 @@ function bonosActivos(piezas){
 function rasgoTablero(piezas){
     const tiene=(s,n)=>piezas.filter(p=>p.set===s).length>=n;
     if(tiene("Traveler's Essentials",4))return 'SPD +4 % en el primer turno';
+    if(tiene('Flourishing Green',4))return 'Movilidad y 4 SP al caer un aliado';
     if(tiene('Ominous Gear',4))return 'Daño +15 % y principales de HP y DEF';
     if(tiene('Chilling Breath',2))return 'Ignora un 10 % de DEF · PEN y ACC +5 %';
     if(tiene("Nature's Wonders",2))return 'PEN y ACC +10 %';
@@ -72,7 +73,7 @@ function resumenTableros(b,etapas,planes,principal,totales){
     const tarjetas=etapas.map(([k,v])=>{
         const piezas=planes[k].piezas,t=totales(piezas,0);
         const cifras=[principal,'DEF','HP'].filter(s=>t[s]).map(s=>formaNumero(String(t[s]))+' '+esc(s)).join(' · ');
-        const estado=[k===rec?'Recomendada':'',k===b.etapa?'En pantalla':''].filter(Boolean).join(' · ');
+        const estado=[k===rec?'Recomendada':'',k===b.etapa?'En Equipamiento':''].filter(Boolean).join(' · ');
         return '<a class="board-choice" href="'+esc(withQuery({etapa:k,enfoque:b.enfoque,comparar:null}))+'"'+(k===b.etapa?' aria-current="true"':'')+'>'+
             '<strong>'+esc(v.replace(' · ',' piezas · '))+'</strong><span>'+esc(rasgoTablero(piezas))+'</span><span class="board-values">'+cifras+'</span>'+'<small>'+estado+'</small>'+'</a>';
     }).join('');
@@ -221,11 +222,10 @@ function equipoBuild(b,grado=b.completo?'LR':b.avanzado?'SSR':'R',nivel=b.comple
     const leyenda=Object.entries(sets).filter(([,n])=>!b.completo||n>1).map(([s,n],i)=>'<div class="setlegend set-'+i+'"><b>'+n+'×</b><div><strong>'+nombreSet(s,grado)+'</strong><small>Piezas '+b.piezas.filter(p=>p.set===s).map(p=>p.numero).join(', ')+'</small></div></div>').join('');
     const filas=b.piezas.map(p=>'<li data-fila-pieza="'+p.numero+'"><span>'+esc(p.esquina)+'</span><strong>'+esc(p.objeto)+(p.libre?' · libre':'')+'</strong><b>'+esc(datosPieza(p,grado,nivel).principal)+'</b><small>'+(p.libre?'Cualquier set':farmeoPieza(p))+'</small></li>').join('');
     return '<div class="buildgrid"><div><div class="boardlabel">Tablero de equipo</div>'+board(b,sets,grado,nivel)+
-        '<p class="board-help">Señala una pieza o enfócala con Tab para ver sus stats y bonos. Haz clic para fijar la ayuda.</p><p class="caption">'+(b.completo?'36 casillas · SSR rango 4, UR o LR. Las piezas grises son intercambiables.':b.avanzado?'Las seis piezas caben desde SSR rango '+b.avanzado.rango+' y también en un mago UR o LR. Si aún te faltan casillas, empieza por el primer par.':'SSR rango 0 o SR rango 4 · E5 y F5 bloqueadas')+'</p>'+
-        (b.avanzado?'':b.transicion.map(x=>'<p class="caption">'+inline(x)+'</p>').join(''))+'</div><div><div class="sethead">'+leyenda+'</div>'+(b.completo?'<p class="caption"><b>Piezas libres.</b> Usa cualquier set con la misma forma y principal. Los objetos grises son ejemplos.</p>':'')+
+        '<p class="board-help">Señala una pieza para ver sus bonos. Pulsa para fijarlos.</p><p class="caption">'+(b.completo?'36 casillas · SSR rango 4, UR o LR. Las piezas grises son intercambiables.':b.avanzado?'Las seis piezas caben desde SSR rango '+b.avanzado.rango+' y también en un mago UR o LR. Si aún te faltan casillas, empieza por el primer par.':'SSR rango 0 o SR rango 4 · E5 y F5 bloqueadas')+'</p>'+
+        (b.avanzado?'':b.transicion.map(x=>'<p class="caption">'+inline(x)+'</p>').join(''))+'</div><div><div class="sethead">'+leyenda+'</div>'+(b.completo?'':'')+
         '<p class="prior"><b>Substats por prioridad</b>'+esc(stats(b.substats))+'</p>'+controlesEquipo(b,grado,nivel)+
-        '<div class="piece-head"><span>Pieza y posición</span><span>Main stat</span><span>Piso LR</span></div><ol class="parts">'+filas+'</ol>'+
-        '<p class="caption">Cuando aparecen dos pisos, repite el 15 si lo completas con regularidad. Mientras tanto, usa el 12.</p>'+
+        '<details class="piece-list"><summary>Piezas, estadísticas y pisos</summary><div class="piece-head"><span>Pieza y posición</span><span>Main stat</span><span>Piso LR</span></div><ol class="parts">'+filas+'</ol></details>'+
         button(rutaPersonaje(b,new URLSearchParams(b.enfoque?{enfoque:b.enfoque}:{})),'Dónde farmear esta build','textlink')+
         '<details class="gear-upgrade-help"><summary>Cuándo invertir en esta pieza</summary><p><strong>Para activar el set,</strong> cuenta las piezas equipadas. El bono de 2 o 4 piezas se mantiene en todas las rarezas del mismo set. Al principio puedes completar el bono con una pieza de menor rareza.</p><p><strong>Para mejorar las stats,</strong> comprueba primero la principal. A +4, +8 y +12 se abre una substat más. Las piezas R, SR y SSR llegan a +4, las UR a +8 y las LR a +12. Solo una LR con sus cuatro substats desbloqueadas permite cambiarlas con piedras.</p><p>Los accesorios van aparte y requieren que el mago haya alcanzado LR. '+source('https://www.hideoutgacha.com/games/black-clover-m/gear-guide','Mejoras, substats y accesorios')+'</p></details>'+
         '<p class="gear-sources">'+source('https://www.hideoutgacha.com/games/black-clover-m/gear-guide','Bonos de set')+' · '+source('https://www.hideoutgacha.com/games/black-clover-m/build-planner','Valores de equipo')+'</p></div></div>';

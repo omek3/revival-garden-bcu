@@ -227,8 +227,8 @@ function buildView(b){
     const variante=buildDeModo(b,enfoque,q.get('etapa')),ajuste=b.ajustes[enfoque==='pvp'?'Arena':'PvE'];
     const control='<div class="build-controls">'+select('enfoque','Build para',[['pvp','PvP · Arena'],['pve','PvE']],enfoque)+selectorEtapa(variante)+'</div>';
     return '<section>'+sectionTitle(variante.completo?'Tablero de '+variante.piezas.length+' piezas':variante.avanzado?'Build desde el piso 10':'Build de primera semana',control)+
-        compararFinales(variante)+cartaDestacada(b)+
-        '<div class="gear-sheet" data-build="'+esc(b.id)+'" data-enfoque="'+enfoque+'">'+equipoBuild(variante)+'</div>'+
+        '<div class="build-brief">'+(variante.etapa==='rescate'?'Para recuperar a un aliado caído. ':b.id==='103202'?'<a href="'+esc(withQuery({etapa:'rescate'}))+'">Probar rescate con Flourishing Green</a> · ':'')+'<a href="'+esc(withQuery({vista:'calculos'}))+'">Comparar 7 y 8 piezas en Cálculos →</a></div>'+
+        '<div class="gear-sheet" data-build="'+esc(b.id)+'" data-enfoque="'+enfoque+'">'+equipoBuild(variante)+'</div>'+cartaDestacada(b)+
         (variante.completo?'<details><summary>Qué cambia entre Arena y PvE</summary>'+['Arena','PvE'].map(k=>{const f=b.finales[k],r=f.recomendada,v=f.planes[r]||b.superior[k];return '<p><b>'+k+' · '+v.piezas.length+' piezas</b> · '+textoConSets(f.uso)+'</p>';}).join('')+'</details>':        '<section class="mode-advice"><h3>Cuándo usar esta configuración</h3><p>'+textoConSets(ajuste.cuando)+'</p></section>'+
         '<details><summary>Comparar los ajustes de PvP y PvE</summary><div class="twocol adjustments">'+Object.entries(b.ajustes).map(([k,a])=>'<section><h3>'+esc(k)+'</h3><p>'+textoConSets(variante.avanzado?b.superior[k].motivo:a.cambio)+'</p><p>'+textoConSets(a.prioridad)+'</p><p>'+textoConSets(a.cuando)+'</p></section>').join('')+'</div></details>')+
         (variante.avanzado?criterioEspecial(b):'')+
@@ -245,7 +245,7 @@ function character(m,mode,vista){
     const equipos='<section id="bloque-equipos">'+sectionTitle('Equipos de '+esc(m.nombre.split(' ')[0]))+(withTeam.length?'<div class="teamlinks">'+withTeam.map(t=>'<a href="'+modeLink('equipos',t.modo)+'"><strong>'+esc(t.nombre)+'</strong><span>'+ (t.sustitutos.includes(m.id)?'Sustituto':'Titular')+' →</span></a>').join('')+'</div>':'<p>Sin formación recomendada en esta edición.</p>')+'</section>';
     const origen='<details><summary>Obtención y fuentes</summary><p>'+esc(m.obtencion)+'</p><p>'+esc(m.evidencia_rol)+'</p>'+source(m.fuente_rol,'Evidencia de rol')+' '+source(m.fuente_obtencion,'Obtención')+' '+source(r['Fuente kit'],'Kit de referencia')+(m.kit_catalogo?' <a href="catalogo.html#'+esc(m.kit_catalogo.split('#')[1])+'">Catálogo de habilidades →</a>':'')+'</details>';
     const paneles=[
-        ['build','Equipamiento',buildView(b)],['kit','Habilidades',habilidades(m,r)],['cartas','Cartas',cartas(m,r,b,splitRoute().q.get('carta'))],
+        ['build','Equipamiento',buildView(b)],['calculos','Cálculos',panelCalculos(m,b,vista)],['kit','Habilidades',habilidades(m,r)],['cartas','Cartas',cartas(m,r,b,splitRoute().q.get('carta'))],
         ['talentos','Talentos',talentosPerfil(m,mode)],['stats','Estadísticas',estadisticas(m)],['progreso','Progresión',progresionPerfil(m)],
         ['inversion','Tier e inversión',inversion+origen],['equipos','Equipos ('+withTeam.length+')',equipos]
     ];
@@ -310,6 +310,7 @@ function render(){
     else view='<h1>Página no encontrada</h1>'+button('#inicio','Volver a inicio');
     cerrarAyudaPieza();
     root.innerHTML=view;
+    cargarCalculos();
     root.querySelectorAll('[data-efectos]').forEach(ayudasEfecto.decorar);
     const active=page==='personaje'?'plantel':page;
     document.querySelectorAll('nav a').forEach(a=>{if(a.hash.slice(1).split('/')[0]===active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -465,7 +466,7 @@ root.addEventListener('change',e=>{
     if(el.name==='enfoque'){
         const actual=splitRoute().q.get('modo')||'historia';
         const modo=el.value==='pvp'?(actual.startsWith('arena-')?actual:'arena-ataque'):(actual.startsWith('arena-')?'historia':actual);
-        navigate(withQuery({enfoque:el.value,modo,etapa:null,comparar:null}),true,true);
+        navigate(withQuery({enfoque:el.value,modo,etapa:null,comparar:null,prueba:null}),true,true);
         root.querySelector('[name=enfoque]').focus({preventScroll:true});
         return;
     }
@@ -488,7 +489,9 @@ root.addEventListener('change',e=>{
         const niveles=window.CLAN.equipo.piezas[b.piezas[0].objeto][grado].mejora.length;
         const nivel=Math.min(Number(sheet.querySelector('[name=mejora-pieza]').value),niveles-1);
         cerrarAyudaPieza();
+        const listaAbierta=sheet.querySelector('.piece-list').open;
         sheet.innerHTML=equipoBuild(b,grado,nivel);
+        sheet.querySelector('.piece-list').open=listaAbierta;
         sheet.querySelector('[name="'+el.name+'"]').focus({preventScroll:true});
         return;
     }

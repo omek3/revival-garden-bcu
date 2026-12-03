@@ -205,6 +205,7 @@ function activarVistaPerfil(tab){
     }
     tab.focus({preventScroll:true});
     history.replaceState({...history.state,y:scrollY},'',tab.hash);
+    if(tab.id==='tab-calculos')cargarCalculos();
 }
 document.addEventListener('keydown',e=>{
     const tab=e.target.closest('.profile-tabs [role="tab"]');

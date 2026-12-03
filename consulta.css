@@ -463,3 +463,31 @@ input::placeholder{color:var(--dim);opacity:1}
 .pair-picker summary{cursor:pointer;color:var(--wine);font-weight:650}
 .pair-picker p{max-width:95ch}
 @media(max-width:760px){.pair-picker [role=group]{grid-template-columns:1fr}.pair-picker a[data-par]{padding:8px 12px}}
+
+/* El tablero permanece en primer plano. Los resultados se leen por escenario. */
+.build-brief{margin:0 0 14px;font-size:15px}
+.piece-list{margin:10px 0}
+.piece-list summary,.study summary,.study-original>summary{cursor:pointer;color:var(--wine);font-weight:650;padding:10px 0}
+.study{max-width:1040px;line-height:1.52;font-variant-numeric:tabular-nums}
+.study p,.study li{max-width:85ch}
+.study h3{margin:22px 0 6px}
+.study h4{margin:18px 0 4px}
+.study-modes{display:flex;flex-wrap:wrap;gap:4px 16px;border-bottom:1px solid var(--line)}
+.study-modes a{display:inline-flex;align-items:center;min-height:42px;text-decoration:none;border-bottom:3px solid transparent}
+.study-modes a:hover{text-decoration:underline}
+.study-modes a[aria-current]{border-color:currentColor;font-weight:bold;color:var(--wine)}
+.study-pair{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line);margin:14px 0}
+.study-pair article{min-width:0;padding:16px 18px;background:var(--surface)}
+.study-pair article+article{border-left:1px solid var(--line)}
+.study-pair h3{font:600 16px var(--sans);margin:0}
+.study-pair article>strong{display:block;font:700 32px Georgia,serif;margin:4px 0 10px}
+.study details,.study-original{max-width:1040px;border-top:1px solid var(--line);margin:0;padding:2px 0}
+.study-scroll{max-width:100%;overflow:auto;margin:10px 0 18px}
+.study table{width:100%;border-collapse:collapse}
+.study caption{text-align:left;font-weight:bold}
+.study th,.study td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;white-space:normal}
+.study th:first-child{text-align:left;min-width:145px}
+.study small{display:block;font-size:14px;font-weight:400;line-height:1.5}
+.study td{white-space:nowrap}
+.study summary:focus-visible,.study-modes a:focus-visible,.study-scroll:focus-visible{outline:2px solid var(--wine);outline-offset:2px}
+@media(max-width:680px){.study-pair{grid-template-columns:1fr}.study-pair article+article{border:0;border-top:1px solid var(--line)}.study th,.study td{padding:7px 5px}.study{overflow-wrap:anywhere}.profile-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
