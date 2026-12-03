@@ -3,7 +3,7 @@
 function buildDeModo(b,enfoque,etapa){
     if(!b || !['pvp','pve'].includes(enfoque))return b;
     const clave=enfoque==='pvp'?'Arena':'PvE',final=b.finales[clave];
-    if(etapa==null || (etapa==='mixto'&&!final.planes.mixto))etapa=final.recomendada;
+    if(etapa==null || ((etapa==='mixto'||esPen(etapa))&&!final.planes[etapa]))etapa=final.recomendada;
     const completo=Object.hasOwn(final.planes,etapa);
     const avanzado=completo?final.planes[etapa]:etapa==='superior'?b.superior[clave]:null;
     return {...b,enfoque,clave,final,completo,etapa:avanzado?etapa:'',avanzado,piezas:avanzado?.piezas||b.piezasModo[clave],substats:avanzado?.prioridad||b.ajustes[clave].prioridad};
@@ -13,14 +13,38 @@ function buildDeRuta(q){
     if(!b?.completo)return b;
     return {...b,piezas:b.piezas.filter(p=>!p.libre),libres:b.piezas.filter(p=>p.libre)};
 }
-function etapasFinales(b){
+const paresAtaque=[
+    ['siete','Crítico','Resolute Judge','Si aún te faltan críticos','CRIT Rate +10 % · CRIT DMG +5 %'],
+    ['defpen','DEF PEN','Chilling Breath','Contra DEF alta','DEF PEN +10 % · PEN y ACC +5 %'],
+    ['pen','PEN y ACC',"Nature's Wonders",'Si el rival activa DMG RES a menudo o tiene poca Endurance','PEN y ACC +10 %']
+];
+function etapasFinales(b,todas=false){
     const f=b.final||b.finales.PvE;
+    const ataque=paresAtaque.filter(([k])=>todas||k===(esPen(b.etapa)?b.etapa:'siete')).map(([k,t])=>[k,'7 · '+t]);
     return [['superior','6 · Superior'],...(f.planes.mixto?[['mixto',f.planes.mixto.piezas[0].set==="Traveler's Essentials"?'7 · Apertura':'7 · Equilibrio']]:[]),
-        ['siete',f.planes.siete.piezas.some(p=>p.set==='Resolute Judge')?'7 · Ataque':f.planes.siete.piezas[0].set==='Secret of the Deep Sea'?'7 · Curación':'7 · Resistencia'],['ocho','8 · Más substats']];
+        ...(f.pruebaPen?ataque:[['siete',f.planes.siete.piezas[0].set==='Secret of the Deep Sea'?'7 · Curación':'7 · Resistencia']]),['ocho','8 · Más substats']];
+}
+function esPen(k){return k==='pen'||k==='defpen';}
+function elegirPar(b,url){
+    if(!b.final.pruebaPen)return '';
+    const opciones=paresAtaque.map(([k,t,set,uso,bono])=>{
+        const activo=b.etapa===k;
+        return '<a data-par="'+k+'" href="'+esc(url(k))+'"'+(activo?' aria-current="true"':'')+'>'+
+            '<strong>'+rotuloSet(set)+'</strong><span>'+esc(bono)+'</span><small>'+esc(uso)+(activo?' · En uso':k==='siete'&&b.final.recomendada===k?' · Recomendado':'')+'</small></a>';
+    }).join('');
+    return '<section class="pair-picker"><h3>Elige el tercer par del tablero de 7 piezas de ataque</h3>'+
+        '<div role="group" aria-label="Elegir tercer par ofensivo">'+opciones+'</div>'+
+        '<details><summary>Cuándo cambiar crítico por penetración</summary>'+
+        '<p>'+textoConSets(b.final.pruebaPen)+'</p>'+
+        '<p>Los tres tableros mantienen dos piezas de '+nombreSet('Ominous Gear','LR')+', dos de '+nombreSet("Magic Beast\'s Nightmare",'LR')+' y una libre. Solo cambian las piezas 5 y 6. Si vienes de otro tablero, revisa también la velocidad y la resistencia que pierdes.</p>'+
+        '<p><b>Crítico.</b> Conserva este par si tu atacante depende de los críticos y todavía falla demasiados. Al cambiarlo pierdes 10 puntos de CRIT Rate y 5 de CRIT DMG.</p>'+
+        '<p><b>DEF PEN.</b> Ignora parte de la DEF sin que Endurance reduzca esa penetración. Si tus aliados ya reducen mucho la DEF, el beneficio puede ser menor.</p>'+
+        '<p><b>PEN y ACC.</b> Endurance puede limitar la PEN. ACC reduce la probabilidad de que el rival active DMG RES y reciba un 30 % menos de daño. Este par interesa si alguna de esas dos mejoras cambia el resultado. No aporta DEF PEN con dos piezas.</p>'+
+        '<p>Compara el daño medio de varias rotaciones con el mismo rival, beneficios y SP. No hay un umbral universal confirmado. '+source('https://www.hideoutgacha.com/games/black-clover-m/beginner-guide','Estadísticas')+' · '+source('https://www.hideoutgacha.com/games/black-clover-m/gear-guide','Bonos')+' · '+source('https://www.hideoutgacha.com/games/black-clover-m/damage-calculator','Simular daño')+'</p></details></section>';
 }
 function selectorEtapa(b){
     const rec=(b.final||b.finales.PvE).recomendada;
-    return select('etapa','Etapa de equipo',[['','Inicial'],...etapasFinales(b).map(([k,v])=>[k,v+(k===rec?' · Recomendada':'')])],b.etapa||'');
+    return select('etapa','Etapa de equipo',[['','Inicial'],...etapasFinales(b,true).map(([k,v])=>[k,v+(k===rec?' · Recomendada':'')])],b.etapa||'');
 }
 function bonosActivos(piezas){
     const grupos=new Map();
@@ -35,6 +59,8 @@ function rasgoTablero(piezas){
     const tiene=(s,n)=>piezas.filter(p=>p.set===s).length>=n;
     if(tiene("Traveler's Essentials",4))return 'SPD +4 % en el primer turno';
     if(tiene('Ominous Gear',4))return 'Daño +15 % y principales de HP y DEF';
+    if(tiene('Chilling Breath',2))return 'Ignora un 10 % de DEF · PEN y ACC +5 %';
+    if(tiene("Nature's Wonders",2))return 'PEN y ACC +10 %';
     if(tiene('Resolute Judge',2))return 'CRIT Rate +10 % y CRIT DMG +5 % extra';
     if(tiene("The Great Merchant's Collection",4))return 'Fortificación y DEF del set de cuatro';
     if(piezas.length===8)return 'Hasta 5 substats extra a T4 frente a 7';
@@ -67,7 +93,7 @@ function resumenTableros(b,etapas,planes,principal,totales){
             .map(([s,n])=>(n>0?'+':'−')+formaNumero(String(Math.abs(n)))+' '+esc(s)).join(', ');
         const antes=activos(planes[k].piezas),despues=activos(planes.ocho.piezas);
         const pierde=antes.filter(x=>!despues.includes(x)),gana=despues.filter(x=>!antes.includes(x));
-        return '<div><b>Desde '+esc(v.replace('7 · ','7 de ').toLowerCase())+'</b> '+delta+
+        return '<div><b>Desde '+esc(v.replace('7 · ','7 piezas · '))+'</b> '+delta+
             '<span>'+(pierde.length?'Bonos que pierdes · '+esc(pierde.join(' ')):'')+
             (gana.length?' Bonos que ganas · '+esc(gana.join(' ')):'')+'</span></div>';
     }).join('');
@@ -76,7 +102,7 @@ function resumenTableros(b,etapas,planes,principal,totales){
         '<small class="board-basis">Recomendación provisional · Principales LR +12 sin trascender, antes de bonos y substats.</small>';
 }
 function compararFinales(b){
-    const etapas=etapasFinales(b),rec=b.final.recomendada;
+    const etapas=etapasFinales(b,true),rec=b.final.recomendada;
     const enlace=(k,v)=>'<a href="'+esc(withQuery({etapa:k,enfoque:b.enfoque}))+'"'+(b.etapa===k?' aria-current="true"':'')+'>'+esc(v)+'</a>';
     const recomendada=etapas.find(([k])=>k===rec)[1];
     if(!b.avanzado)return '<p class="late-entry">Con el tablero completo en '+b.clave+' recomendamos '+enlace(rec,recomendada)+'. '+'<a href="'+esc(withQuery({etapa:rec,enfoque:b.enfoque,comparar:'1'}))+'">Comparar 7 y 8 piezas</a>'+'</p>';
@@ -95,7 +121,7 @@ function compararFinales(b){
         return '<tr><th scope="row">'+enlace(k,v)+'</th>'+[a[principal],z[principal],z.DEF,z.HP].map(x=>'<td>'+formaNumero(String(x||0))+'</td>').join('')+'</tr>';
     }).join('');
     return '<section class="late-plan">'+
-        resumenTableros(b,etapas,planes,principal,totales)+'<p>'+textoConSets(b.final.uso)+' '+textoConSets(b.avanzado.motivo)+'</p>'+
+        resumenTableros(b,etapasFinales(b),planes,principal,totales)+elegirPar(b,k=>withQuery({etapa:k,enfoque:b.enfoque,comparar:null}))+'<p>'+textoConSets(b.final.uso)+' '+textoConSets(b.avanzado.motivo)+'</p>'+
         '<details'+(splitRoute().q.get('comparar')==='1'?' open':'')+'><summary>Ver bonos completos, trascendencia y fuentes</summary><div class="late-scroll" tabindex="0" role="region" aria-label="Comparativa de equipo"><table><thead><tr><th>Tablero</th><th>'+esc(principal)+' T0</th><th>'+esc(principal)+' T4</th><th>DEF T4</th><th>HP T4</th></tr></thead><tbody>'+filas+'</tbody></table></div>'+
         '<p class="caption">Suma de principales LR +12 sin trascender (T0) y con trascendencia máxima (T4). No incluye bonos, accesorios ni substats. Si hay dos tipos de ataque, el total supone que eliges el mismo en todas las piezas.</p>'+
         etapas.map(([k,v])=>'<p><b>'+enlace(k,v)+'</b> · '+textoConSets(planes[k].motivo)+'</p><ul class="active-bonuses">'+bonosActivos(planes[k].piezas)+'</ul>').join('')+

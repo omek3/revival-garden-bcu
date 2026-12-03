@@ -378,6 +378,11 @@ document.addEventListener('click',async e=>{
     const a=e.target.closest('a[href^="#"]');
     if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
     e.preventDefault();if(a.hash==='#contenido'){root.focus();return}
+    if(a.hasAttribute('data-par')){
+        if(a.hash!==location.hash)navigate(a.hash,false,true);
+        root.querySelector('[data-par][aria-current]')?.focus({preventScroll:true});
+        return;
+    }
     if(a.hasAttribute('data-tablero-farm')){
         if(a.hash!==location.hash)navigate(a.hash,false,true);
         root.querySelector('[data-tablero-farm][aria-current]')?.focus({preventScroll:true});

@@ -54,7 +54,7 @@ function compararBotin(a,b,{orden,grado}) {
 // Una pieza usada por varios magos solo ocupa una entrada en la tabla de botín.
 const usoEquipo=new Map();
 for(const b of CLAN.builds){
-    for(const [etapa,modos] of [['Inicial',b.piezasModo],['Superior',b.superior],...Object.entries(b.finales).flatMap(([modo,f])=>Object.entries(f.planes).map(([k,v])=>[k==='ocho'?'8 piezas':'7 piezas',{[modo]:v}]))]){
+    for(const [etapa,modos] of [['Inicial',b.piezasModo],['Superior',b.superior],...Object.entries(b.finales).flatMap(([modo,f])=>Object.entries(f.planes).map(([k,v])=>[k==='ocho'?'8 piezas':k==='defpen'?'7 · DEF PEN':k==='pen'?'7 · PEN y ACC':'7 piezas',{[modo]:v}]))]){
         for(const [modo,config] of Object.entries(modos)){
             for(const p of config.piezas||config){
                 if(p.libre)continue;
@@ -325,7 +325,7 @@ function tablerosFarmeo(b,q){
             '<strong>'+esc(nombre.replace(' · ',' piezas · '))+'</strong><span>'+detalle+'</span>'+
             '<small>'+[k===rec?'Recomendada':'',actual?'Seleccionada':''].filter(Boolean).join(' · ')+'</small></a>';
     }).join('');
-    return '<div class="farm-boards" role="group" aria-label="Tablero para farmear">'+enlaces+'</div>'+
+    return '<div class="farm-boards" role="group" aria-label="Tablero para farmear">'+enlaces+'</div>'+elegirPar(b,k=>cambiarBuildFarmeo(q,b.enfoque,k))+
         '<p class="farm-reason">'+textoConSets(b.etapa===rec?b.final.uso:b.avanzado?.motivo||'Equipo inicial para las primeras semanas.')+'</p>';
 }
 
