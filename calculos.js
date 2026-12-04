@@ -31,7 +31,7 @@ function mostrarEstudio(id,d){
     const t=d.modos[mode],a=t.a,u=t.Umbrales[0],num=x=>Number(x).toLocaleString('es-ES',{maximumFractionDigits:2,useGrouping:'always'}),sets=textoConSets;
     const fold=(title,body)=>'<details><summary>'+title+'</summary>'+body+'</details>';
     const table=(title,heads,rows)=>'<div class="study-scroll" tabindex="0" role="region" aria-label="'+esc(title)+'"><table><caption>'+esc(title)+'</caption><thead><tr>'+heads.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr><th scope="row">'+row[0]+'</th>'+row.slice(1).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
-    const labels={Arena:'Arena',Jefe:'PvE · jefe',Oleadas:'Oleadas',Blindado:'DEF alta','Básicos':'Solo Skill 1','Crítico asistido':'Arena con +40 de crítico'};
+    const labels={Arena:'Arena',Jefe:'Jefe simulado · 20.000 DEF',Oleadas:'Oleadas',Blindado:'DEF alta','Básicos':'Solo Skill 1','Crítico asistido':'Arena con +40 de crítico'};
     const nav=Object.keys(d.modos).map(k=>'<a '+(mode===k?'aria-current="true" ':'')+'href="'+esc(withQuery({vista:'calculos',prueba:k}))+'">'+labels[k]+'</a>').join('');
     const desc={Arena:'Especial contra un objetivo. Si falta golpe, se usa la básica.',Jefe:'Una ejecución de cada habilidad directa contra un objetivo.',Oleadas:'Skill 2 por objetivo o especial si falta golpe. No mide el tiempo de limpieza.',Blindado:'Especial frente a DEF y resistencias altas.',Básicos:'Golpe normalizado al 100 % para comparar los bonos de la básica.','Crítico asistido':'Mismo rival de Arena, con 40 puntos adicionales de CRIT Rate.'};
     const enemy=t.golpes['7'].inputs,def={Arena:15000,Jefe:20000,Oleadas:3500,Blindado:30000,Básicos:20000,'Crítico asistido':15000}[mode];
