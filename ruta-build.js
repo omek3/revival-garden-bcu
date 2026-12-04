@@ -315,18 +315,19 @@ function cambiarBuildFarmeo(q,enfoque,etapa){
 
 function tablerosFarmeo(b,q){
     const rec=b.final.recomendada;
-    const opciones=[['','Inicial'],...etapasFinales(b)];
+    const opciones=[['','7 · Inicial'],...etapasFinales(b)];
     const enlaces=opciones.map(([k,nombre])=>{
         const actual=k===b.etapa;
         const piezas=k?(k==='superior'?b.superior[b.clave]:b.final.planes[k]).piezas:b.piezasModo[b.clave];
         const libres=piezas.filter(p=>p.libre).length;
-        const detalle=libres?(piezas.length-libres)+' de conjunto · '+libres+(libres===1?' libre':' libres'):'6 de conjunto';
+        const detalle=libres?(piezas.length-libres)+' de conjunto · '+libres+(libres===1?' libre':' libres'):piezas.length+' de conjunto';
         return '<a data-tablero-farm href="'+esc(cambiarBuildFarmeo(q,b.enfoque,k))+'"'+(actual?' aria-current="true"':'')+'>'+
             '<strong>'+esc(nombre.replace(' · ',' piezas · '))+'</strong><span>'+detalle+'</span>'+
             '<small>'+[k===rec?'Recomendada':'',actual?'Seleccionada':''].filter(Boolean).join(' · ')+'</small></a>';
     }).join('');
     return '<div class="farm-boards" role="group" aria-label="Tablero para farmear">'+enlaces+'</div>'+elegirPar(b,k=>cambiarBuildFarmeo(q,b.enfoque,k))+
-        '<p class="farm-reason">'+textoConSets(b.etapa===rec?b.final.uso:b.avanzado?.motivo||'Equipo inicial para las primeras semanas.')+'</p>';
+        '<p class="farm-reason">'+textoConSets(b.etapa===rec?b.final.uso:b.avanzado?.motivo||'La ruta inicial usa las formas de las piezas SSR, UR y LR.')+'</p>'+
+        ((b.avanzado||b.inicio[b.clave].alto).cambio?'<p>'+esc((b.avanzado||b.inicio[b.clave].alto).cambio)+'</p>':'');
 }
 
 function panelDeRuta(b, plan, q) {
@@ -353,9 +354,9 @@ function panelDeRuta(b, plan, q) {
     return '<section class="farm-picker farm-plan"><div class="farm-fields">' + controles + '</div>' + tablerosFarmeo(b,q) +
         (b.libres?.length?'<p><strong>'+b.libres.length+(b.libres.length===1?' pieza libre':' piezas libres')+'</strong> · '+b.libres.map(p=>esc(p.esquina+' · '+p.huella+' '+stats(p.principal))).join(' / ')+'. Sirve cualquier set. La ruta solo busca las piezas necesarias para activar los bonos.</p>':'')+objetivoAdicional(b,plan,q)+'<div class="route-heading"><h2>Pisos que conviene repetir</h2>' + button(charLink(b.id,b.enfoque==='pvp'?'arena-ataque':'historia')+(b.enfoque?'&enfoque='+b.enfoque:'')+(b.avanzado?'&etapa='+b.etapa:'&etapa=inicial'),'Ver build','textlink') +
         '</div>' + (pasos ? '<ul class="route-stops">' + pasos + '</ul>' : '') + aviso +
-        (!pendientes.length && b.completo?'<p>Ya tienes todas las piezas de los conjuntos recomendados.</p>':!pendientes.length ? '<p>Ya tienes las seis piezas de esta build.</p>' : '') +
+        (!pendientes.length?'<p>Ya tienes todas las piezas de los conjuntos recomendados. Revisa los huecos libres con tu inventario.</p>':'') +
         alternativa+(pasos ? criterioBotin(plan)+compararPisos(plan.candidatos,c=>rutaPersonaje(b,q,c)) : '') +
-        '<details class="farm-owned"><summary>Piezas que ya tengo · ' + (b.piezas.length-pendientes.length) + ' de ' + b.piezas.length +
+        '<details class="farm-owned"><summary>Piezas de set que ya tengo · ' + (b.piezas.length-pendientes.length) + ' de ' + b.piezas.length +
         '</summary><div>' + inventario + '</div><p class="caption">El enlace de esta ruta guarda las piezas que marques.</p></details></section>';
 }
 

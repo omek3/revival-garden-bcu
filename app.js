@@ -220,16 +220,19 @@ function stats(s){
     const swaps=[[/ATQ o ATQ mágico|ATQ o mágico/gi,'ATK o MATK'],[/ATQ mágico|ataque mágico/gi,'MATK'],[/\bATQ\b/g,'ATK'],[/\bPV\b/g,'HP'],[/RES al crítico|resistencia al crítico/gi,'CRIT RES'],[/probabilidad crítica|prob\. crítica/gi,'CRIT Rate'],[/daño crítico/gi,'CRIT DMG'],[/mejor % de ataque/gi,'ATK % o MATK %'],[/velocidad/gi,'SPD'],[/precisión/gi,'ACC'],[/penetración/gi,'PEN']];
     return swaps.reduce((t,[pattern,v])=>t.replace(pattern,v),String(s??''));
 }
+function resumenSets(piezas){
+    const grupos=new Map();
+    for(const p of piezas){
+        const set=p.libre?null:p.set;
+        grupos.set(set,(grupos.get(set)||0)+1);
+    }
+    return Array.from(grupos,([set,n])=>set?n+' × '+nombreSet(set,'LR'):n+(n===1?' pieza libre':' piezas libres')).join(' + ');
+}
 function progresionEquipo(b){
     const rec=b.final.recomendada;
     function paso(etapa,titulo){
         const plan=buildDeModo(b,b.enfoque,etapa);
-        const grupos=new Map();
-        for(const p of plan.piezas){
-            const set=p.libre?null:p.set;
-            grupos.set(set,(grupos.get(set)||0)+1);
-        }
-        const piezas=Array.from(grupos,([set,n])=>set?n+' × '+nombreSet(set,'LR'):n+(n===1?' pieza libre':' piezas libres')).join(' + ');
+        const piezas=resumenSets(plan.piezas);
         const enlace=plan.etapa===b.etapa?'<small>En pantalla</small>':'<a href="'+esc(withQuery({enfoque:b.enfoque,etapa,comparar:null}))+'">Ver tablero</a>';
         return '<p><b>'+titulo+' · '+plan.piezas.length+' piezas</b> · '+enlace+'<br>'+piezas+'</p>';
     }
@@ -240,7 +243,7 @@ function progresionEquipo(b){
         '<p>'+(rec==='superior'?'Mantén este tablero mientras siga cumpliendo su función. Añadir piezas puede costarte un bono de set.':'Puedes saltarte el paso intermedio si ya tienes las piezas del objetivo. En los huecos libres importa la forma y la estadística principal. El set es libre.')+'</p>'+
         (b.final.planes[rec]?'<p>'+textoConSets(b.final.planes[rec].motivo)+'</p>':'')+
         '<p>'+textoConSets(b.final.uso)+'</p>'+
-        '<small>Referencias de la guía inicial · '+source(b.fuente_build,'Hideout Gacha')+(b.paginas_pdf.length?' · Arise, p. '+b.paginas_pdf.join(', '):'')+'. La lámina original corresponde al inicio.</small></details>';
+        '<small>Referencias de la guía inicial · '+source(b.fuente_build,'Hideout Gacha')+(b.paginas_pdf.length?' · Arise, p. '+b.paginas_pdf.join(', '):'')+'. La lámina histórica muestra la versión inicial de seis piezas.</small></details>';
 }
 function buildView(b){
     if(!b)return '<div class="notice"><strong>Build pendiente</strong><p>La colección cubre las variantes con tier A o S en algún modo. Consulta la pestaña «Tier e inversión» para ver cómo se ha valorado este personaje.</p></div>';
@@ -248,13 +251,13 @@ function buildView(b){
     const enfoque=['pvp','pve'].includes(q.get('enfoque'))?q.get('enfoque'):q.get('modo')?.startsWith('arena-')?'pvp':'pve';
     const variante=buildDeModo(b,enfoque,q.get('etapa')),ajuste=b.ajustes[enfoque==='pvp'?'Arena':'PvE'];
     const control='<div class="build-controls">'+select('enfoque','Build para',[['pvp','PvP · Arena'],['pve','PvE']],enfoque)+selectorEtapa(variante)+'</div>';
-    return '<section>'+sectionTitle(variante.completo?'Tablero de '+variante.piezas.length+' piezas':variante.avanzado?'Build desde el piso 10':'Build de primera semana',control)+
+    return '<section>'+sectionTitle('Tablero de '+variante.piezas.length+' piezas',control)+
         '<div class="build-brief">'+(esYamiEstudiado(b.id)?(enfoque==='pve'?'Para farmear, usa Resolute Judge. Prueba Chilling Breath si ya haces críticos casi siempre o el rival tiene mucha DEF. ':'Si necesitas actuar antes o sobrevivir, prioriza ese objetivo. ')+'<a href="'+esc(withQuery({vista:'calculos',prueba:enfoque==='pvp'?'Arena':'Oleadas'}))+'">Comparar Chilling Breath y Resolute Judge con mis stats →</a>':(variante.etapa==='rescate'?'Para recuperar a un aliado caído. ':b.id==='103202'?'<a href="'+esc(withQuery({etapa:'rescate'}))+'">Probar rescate con Flourishing Green</a> · ':'')+'<a href="'+esc(withQuery({vista:'calculos'}))+'">Comparar 7 y 8 piezas en Cálculos →</a>')+'</div>'+
         '<div class="gear-sheet" data-build="'+esc(b.id)+'" data-enfoque="'+enfoque+'">'+equipoBuild(variante)+'</div>'+cartaDestacada(b)+
         (variante.completo?'<details><summary>Qué cambia entre Arena y PvE</summary>'+['Arena','PvE'].map(k=>{const f=b.finales[k],r=f.recomendada,v=f.planes[r]||b.superior[k];return '<p><b>'+k+' · '+v.piezas.length+' piezas</b> · '+textoConSets(f.uso)+'</p>';}).join('')+'</details>':        '<section class="mode-advice"><h3>Cuándo usar esta configuración</h3><p>'+textoConSets(ajuste.cuando)+'</p></section>'+
-        '<details><summary>Comparar los ajustes de PvP y PvE</summary><div class="twocol adjustments">'+Object.entries(b.ajustes).map(([k,a])=>'<section><h3>'+esc(k)+'</h3><p>'+textoConSets(variante.avanzado?b.superior[k].motivo:a.cambio)+'</p><p>'+textoConSets(a.prioridad)+'</p><p>'+textoConSets(a.cuando)+'</p></section>').join('')+'</div></details>')+
+        '<details><summary>Comparar los ajustes de PvP y PvE</summary><div class="twocol adjustments">'+Object.entries(b.ajustes).map(([k,a])=>'<section><h3>'+esc(k)+'</h3><p>'+resumenSets(variante.avanzado?b.superior[k].piezas:b.piezasModo[k])+'</p><p>'+textoConSets(variante.avanzado?b.superior[k].motivo:a.cuando)+'</p><p>'+textoConSets(a.prioridad)+'</p></section>').join('')+'</div></details>')+
         (variante.avanzado?criterioEspecial(b):'')+
-        progresionEquipo(variante)+zoom(b.imagen,'Ampliar build original')+'</section>';
+        progresionEquipo(variante)+zoom(b.imagen,'Ver lámina original de 6 piezas')+'</section>';
 }
 function character(m,mode,vista){
     const all=rows.filter(r=>r.ID===m.id),r=all.find(r=>r['Lámina']===mode.id),b=builds.find(v=>v.id===m.id);

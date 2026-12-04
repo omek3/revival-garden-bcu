@@ -10,7 +10,7 @@ function buildDeModo(b,enfoque,etapa){
 }
 function buildDeRuta(q){
     const b=buildDeModo(builds.find(x=>x.id===q.get('build')),q.get('enfoque')==='pvp'?'pvp':'pve',q.get('etapa'));
-    if(!b?.completo)return b;
+    if(!b)return b;
     return {...b,piezas:b.piezas.filter(p=>!p.libre),libres:b.piezas.filter(p=>p.libre)};
 }
 const paresAtaque=[
@@ -21,7 +21,7 @@ const paresAtaque=[
 function etapasFinales(b,todas=false){
     const f=b.final||b.finales.PvE;
     const ataque=paresAtaque.filter(([k])=>todas||k===(esPen(b.etapa)?b.etapa:'siete')).map(([k,t])=>[k,'7 · '+t]);
-    return [['superior','6 · Superior'],...(f.planes.mixto?[['mixto',f.planes.mixto.piezas[0].set==="Traveler's Essentials"?'7 · Apertura':'7 · Equilibrio']]:[]),
+    return [['superior','7 · Superior'],...(f.planes.mixto?[['mixto',f.planes.mixto.piezas[0].set==="Traveler's Essentials"?'7 · Apertura':'7 · Equilibrio']]:[]),
         ...(f.pruebaPen?ataque:[['siete',f.planes.siete.piezas[0].set==='Secret of the Deep Sea'?'7 · Curación':'7 · Resistencia']]),...(f.planes.rescate?[['rescate','7 · Rescate']]:[]),['ocho','8 · Más substats']];
 }
 function esPen(k){return k==='pen'||k==='defpen';}
@@ -44,7 +44,7 @@ function elegirPar(b,url){
 }
 function selectorEtapa(b){
     const rec=(b.final||b.finales.PvE).recomendada;
-    return select('etapa','Etapa de equipo',[['','Inicial'],...etapasFinales(b,true).map(([k,v])=>[k,v+(k===rec?' · Recomendada':'')])],b.etapa||'');
+    return select('etapa','Etapa de equipo',[['','7 · Inicial'],...etapasFinales(b,true).map(([k,v])=>[k,v+(k===rec?' · Recomendada':'')])],b.etapa||'');
 }
 function bonosActivos(piezas){
     const grupos=new Map();
@@ -174,14 +174,14 @@ function ayudaPieza(b,p,grado,nivel,cantidad){
     const alternativa=(p.libre?'Pieza libre. El set mostrado es intercambiable. ':'')+(info.opciones.length>1?'Puede salir con '+info.opciones.join(' o ')+'. ':'');
     const bonos=window.CLAN.equipo.bonos[p.set];
     return '<small class="tip-kicker">Pieza '+p.numero+' · '+esc(p.esquina)+' · '+esc(grado)+' +'+nivel+'</small>'+
-        '<strong class="tip-name">'+esc(p.objeto)+'</strong><div class="tip-main"><span>Principal recomendada</span><b>'+esc(info.principal)+'</b></div>'+
+        '<strong class="tip-name">'+(p.libre?'Ejemplo de pieza libre · ':'')+esc(p.objeto)+'</strong><div class="tip-main"><span>Principal recomendada</span><b>'+esc(info.principal)+'</b></div>'+
         '<p class="tip-roll">'+esc(alternativa)+info.lineas+' '+(info.lineas===1?'substat aleatoria disponible.':'substats aleatorias disponibles.')+'</p>'+
         '<p><b>Substats a buscar</b><br>'+esc(stats(b.substats).replace(/\s*>\s*/g,' → ').replace(/\.$/,''))+'</p>'+
         '<strong class="tip-set">'+rotuloSet(p.set)+'</strong>'+
         Object.entries(bonos).map(([umbral,texto])=>'<div class="tip-bonus"><b>'+umbral+' piezas · '+(cantidad>=Number(umbral)?'Activo':'Faltan '+(Number(umbral)-cantidad))+'</b><span>'+esc(texto)+'</span></div>').join('');
 }
 function controlesEquipo(b,grado,nivel){
-    const grados=Object.keys(window.CLAN.equipo.piezas[b.piezas[0].objeto]).filter(g=>b.piezas.every(p=>CLAN.equipo.piezas[p.objeto][g]));
+    const grados=Object.keys(window.CLAN.equipo.piezas[b.piezas[0].objeto]).filter(g=>(!b.avanzado||!['R','SR'].includes(g))&&b.piezas.every(p=>CLAN.equipo.piezas[p.objeto][g]));
     const mejoras=window.CLAN.equipo.piezas[b.piezas[0].objeto][grado].mejora;
     return '<div class="gear-ref">'+select('grado-pieza','Rareza de pieza',grados.map(g=>[g,g]),grado)+
         select('mejora-pieza','Mejora de pieza',mejoras.map((_,i)=>[String(i),'+'+i]),String(nivel))+'</div>';
@@ -194,23 +194,34 @@ function board(b,sets,grado,nivel){
         return '<button type="button" class="piece set-'+(p.libre?'libre':nombres.indexOf(p.set))+'" data-pieza="'+p.numero+'" aria-label="'+esc('Pieza '+p.numero+', '+p.objeto+', '+p.esquina)+'" aria-describedby="tip-pieza-'+p.numero+'" style="'+celda+'"><b>'+p.numero+'</b><img src="'+esc(p.icono)+'" alt=""></button>';
     }).join('');
     const tips=b.piezas.map(p=>'<div role="tooltip" hidden class="gear-tip" id="tip-pieza-'+p.numero+'">'+ayudaPieza(b,p,grado,nivel,sets[p.set])+'</div>').join('');
-    const abiertas=b.avanzado?.abiertas;
+    const abiertas=b.distribucion.abiertas;
     const alto=abiertas?1+Math.floor(Math.max(...abiertas)/8):5;
     const filas=Array.from({length:alto},(_,i)=>i+1);
     const bloqueadas=abiertas?filas.flatMap(y=>Array.from({length:6},(_,x)=>abiertas.includes((y-1)*8+x)?'':'<div class="blocked" style="grid-column:'+(x+1)+';grid-row:'+y+'"></div>')).join(''):'<div class="blocked" style="grid-column:5 / span 2;grid-row:5"></div>';
     return '<div class="boardframe"><div class="boardletters" aria-hidden="true"><i></i>'+[...'ABCDEF'].map(x=>'<b>'+x+'</b>').join('')+'</div><div class="boardwrap"><div class="boardnums" style="grid-template-rows:repeat('+alto+',1fr)" aria-hidden="true">'+filas.map(n=>'<b>'+n+'</b>').join('')+'</div><div class="board" style="grid-template-rows:repeat('+alto+',1fr);aspect-ratio:6/'+alto+'" role="group" aria-label="Tablero de equipo, seis columnas y '+alto+' filas">'+tiles+bloqueadas+'</div></div>'+tips+'</div>';
 }
-function equipoBuild(b,grado=b.completo?'LR':b.avanzado?'SSR':'R',nivel=b.completo?12:0){
+function compacto(plan){
+    if(!plan)return '';
+    return '<details><summary>Si aún necesitas jugar con 6 piezas</summary><p>Desde SSR de rango '+plan.rango+' puedes conservar los bonos con esta colocación. Las coordenadas indican la esquina superior izquierda.</p><ul>'+
+        plan.piezas.map(p=>'<li><b>'+p.esquina+'</b> · '+esc(p.objeto)+' · '+esc(p.principal)+'</li>').join('')+'</ul></details>';
+}
+function equipoBuild(b,grado=b.completo?'LR':'SSR',nivel=b.completo?12:0){
+    const distribucion=b.avanzado||b.inicio[b.clave][['R','SR'].includes(grado)?'bajo':'alto'];
+    b={...b,distribucion,piezas:distribucion.piezas};
     const sets={};
     for(const p of b.piezas)sets[p.set]=(sets[p.set]||0)+1;
-    const leyenda=Object.entries(sets).filter(([,n])=>!b.completo||n>1).map(([s,n],i)=>'<div class="setlegend set-'+i+'"><b>'+n+'×</b><div><strong>'+nombreSet(s,grado)+'</strong><small>Piezas '+b.piezas.filter(p=>p.set===s).map(p=>p.numero).join(', ')+'</small></div></div>').join('');
+    const leyenda=Object.entries(sets).filter(([,n])=>n>1).map(([s,n],i)=>'<div class="setlegend set-'+i+'"><b>'+n+'×</b><div><strong>'+nombreSet(s,grado)+'</strong><small>Piezas '+b.piezas.filter(p=>p.set===s).map(p=>p.numero).join(', ')+'</small></div></div>').join('');
+    const libres=b.piezas.filter(p=>p.libre);
+    const comodines=libres.length?'<div class="setlegend set-libre"><b>'+libres.length+'×</b><div><strong>Set libre</strong>'+
+        libres.map(p=>'<small>Pieza '+p.numero+' · '+esc(p.huella)+' · '+esc(p.principal)+'</small>').join('')+'</div></div>':'';
     const filas=b.piezas.map(p=>'<li data-fila-pieza="'+p.numero+'"><span>'+esc(p.esquina)+'</span><strong>'+esc(p.objeto)+(p.libre?' · libre':'')+'</strong><b>'+esc(datosPieza(p,grado,nivel).principal)+'</b><small>'+(p.libre?'Cualquier set':farmeoPieza(p))+'</small></li>').join('');
     return '<div class="buildgrid"><div><div class="boardlabel">Tablero de equipo</div>'+board(b,sets,grado,nivel)+
-        '<p class="board-help">Señala una pieza para ver sus bonos. Pulsa para fijarlos.</p><p class="caption">'+(b.completo?'36 casillas · SSR rango 4, UR o LR. Las piezas grises son intercambiables.':b.avanzado?'Las seis piezas caben desde SSR rango '+b.avanzado.rango+' y también en un mago UR o LR. Si aún te faltan casillas, empieza por el primer par.':'SSR rango 0 o SR rango 4 · E5 y F5 bloqueadas')+'</p>'+
-        (b.avanzado?'':b.transicion.map(x=>'<p class="caption">'+inline(x)+'</p>').join(''))+'</div><div><div class="sethead">'+leyenda+'</div>'+(b.completo?'':'')+
+        '<p class="board-help">Señala una pieza para ver sus bonos. Pulsa para fijarlos.</p><p class="caption">'+distribucion.abiertas.length+' casillas · Mago SSR de rango '+distribucion.rango+' o superior. Las piezas grises son ejemplos. Puedes usar otras del mismo tamaño y con la misma estadística principal.</p>'+
+        (distribucion.cambio?'<p>'+esc(distribucion.cambio)+(distribucion.cambio.includes('(DEF)')?' Si necesitas esa DEF para sobrevivir, conserva las seis.':'')+'</p>':'')+
+        compacto(distribucion.compacto)+'</div><div><div class="sethead">'+leyenda+comodines+'</div>'+
         '<p class="prior"><b>Substats por prioridad</b>'+esc(stats(b.substats))+'</p>'+controlesEquipo(b,grado,nivel)+
         '<details class="piece-list"><summary>Piezas, estadísticas y pisos</summary><div class="piece-head"><span>Pieza y posición</span><span>Main stat</span><span>Piso LR</span></div><ol class="parts">'+filas+'</ol></details>'+
-        button(rutaPersonaje(b,new URLSearchParams(b.enfoque?{enfoque:b.enfoque}:{})),'Dónde farmear esta build','textlink')+
+        button(rutaPersonaje(b,new URLSearchParams(b.enfoque?{enfoque:b.enfoque}:{})),b.avanzado?'Dónde farmear esta build':'Dónde farmear esta build desde SSR','textlink')+
         '<details class="gear-upgrade-help"><summary>Cuándo invertir en esta pieza</summary><p><strong>Para activar el set,</strong> cuenta las piezas equipadas. El bono de 2 o 4 piezas se mantiene en todas las rarezas del mismo set. Al principio puedes completar el bono con una pieza de menor rareza.</p><p><strong>Para mejorar las stats,</strong> comprueba primero la principal. A +4, +8 y +12 se abre una substat más. Las piezas R, SR y SSR llegan a +4, las UR a +8 y las LR a +12. Solo una LR con sus cuatro substats desbloqueadas permite cambiarlas con piedras.</p><p>Los accesorios van aparte y requieren que el mago haya alcanzado LR. '+source('https://www.hideoutgacha.com/games/black-clover-m/gear-guide','Mejoras, substats y accesorios')+'</p></details>'+
         '<p class="gear-sources">'+source('https://www.hideoutgacha.com/games/black-clover-m/gear-guide','Bonos de set')+' · '+source('https://www.hideoutgacha.com/games/black-clover-m/build-planner','Valores de equipo')+'</p></div></div>';
 }
