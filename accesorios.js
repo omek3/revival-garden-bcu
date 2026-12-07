@@ -72,7 +72,7 @@ const criterioJoya={
     100801:'Si Vanessa necesita limpiar daño continuo con la habilidad 2, retrasa la especial hasta que su bono sea útil.',
     103301:'William puede acelerar al atacante con la habilidad 2. Ajusta el orden para que su especial llegue antes del golpe decisivo.',
     120901:'Selección provisional por rol. Comprueba la rotación de Valtos antes de invertir.',
-    123601:'Si Lotus abre con la habilidad 2 para prolongar perjuicios, el bono de la especial tendrá que esperar. Gana valor si puede repetirla.',
+    123601:'Los 3 SP por turno del set de perjuicios ayudan a repetir la especial y renovar la reducción de daño. El efecto no se acumula.',
     109101:'Charlotte suele preparar Marca y reducción de DEF con la habilidad 2. Aprovecha el objetivo debilitado en los siguientes golpes.',
     116101:'Tras reducir DEF con la habilidad 2 de Rill, vuelve a atacar mientras siga el perjuicio.',
     107101:'Nozel ya reduce el ataque total con la habilidad 2. Valora si aún necesitas proteger al grupo.',

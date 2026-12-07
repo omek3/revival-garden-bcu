@@ -156,7 +156,7 @@ function miniaturaCarta(c) {
 }
 function cartaDestacada(b) {
     const primera=b.cartasBuild[0],c=CLAN.cartasBuild[primera.id];
-    return '<div class="build-card-pick">'+miniaturaCarta(c)+'<div><small>Carta BiS provisional</small><strong>'+esc(c.nombre)+'</strong></div><p>'+esc(primera.motivo)+'</p><a data-comparar-carta href="'+esc(withQuery({vista:'cartas'}))+'">Comparar cartas '+icon('arrow')+'</a></div>';
+    return '<div class="build-card-pick">'+miniaturaCarta(c)+'<div><small>'+(b.etapa==='perjuicios'?'Carta propia · Uso condicionado':'Carta BiS provisional')+'</small><strong>'+esc(c.nombre)+'</strong></div><p>'+esc(b.etapa==='perjuicios'?'Solo aprovechas el Ataque concentrado de Smoke Explosion si puedes usar la habilidad 2. Revisa las alternativas si Lotus permanece silenciado.':primera.motivo)+'</p><a data-comparar-carta href="'+esc(withQuery({vista:'cartas'}))+'">Comparar cartas '+icon('arrow')+'</a></div>';
 }
 function grimorioPropio(c,m,r){
     const pasiva='<div><h4>Pasiva de la carta</h4>'+controlNivel('nivel-carta',6)+'<div data-pasiva>'+efectoCarta(c.pasiva,1)+'</div></div>';

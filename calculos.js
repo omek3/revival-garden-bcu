@@ -4,6 +4,18 @@ const estudios=new Map(),pendientesCalculo=new Set();
 function panelCalculos(m,b){
     if(!m.ficha?.stats)return '<p>Sin verificar. Falta el kit de esta variante y rareza. No se han usado datos de otro mago.</p>';
     const q=splitRoute().q,pvp=q.get('enfoque')?q.get('enfoque')==='pvp':q.get('modo')?.startsWith('arena-');
+    if(m.id==='123601'){
+        const f=b.finales[pvp?'Arena':'PvE'];
+        return '<section class="study"><h2>Lotus · '+(pvp?'Arena':'PvE')+'</h2><p>El conjunto de perjuicios aporta 3, 6 y 9 SP en una, dos y tres activaciones, antes de gastos y del límite de SP. La frecuencia real de la especial depende de tu rotación.</p>'+
+            Object.entries(f.planes).map(([etapa,plan])=>{
+                const total={};
+                for(const pieza of plan.piezas){
+                    const lr=CLAN.equipo.piezas[pieza.objeto].LR,k=pieza.principal;
+                    total[k]=(total[k]||0)+lr.base[k]+lr.mejora[12];
+                }
+                return '<h3><a href="'+esc(withQuery({vista:'build',etapa}))+'">'+(etapa===f.recomendada?'Perjuicios · Recomendada':'Resistencia · Alternativa')+' →</a></h3><p>'+textoConSets(plan.motivo)+'</p><p>LR +12 · '+Object.entries(total).map(([k,n])=>k+' +'+n.toLocaleString('es-ES')).join(' · ')+'</p><ul>'+bonosActivos(plan.piezas)+'</ul>';
+            }).join('')+'<p class="caption">Las cifras suman las estadísticas principales de las siete piezas. Los bonos se muestran aparte. Se excluyen substats, accesorios y trascendencia.</p></section>';
+    }
     const v=b&&!['100502','123401'].includes(m.id)&&buildDeModo(b,pvp?'pvp':'pve',q.get('etapa'));
     return '<div class="study" data-estudio="'+esc(m.id)+'"><p role="status">Cargando cálculos…</p></div>'+
         (v?'<details class="study-original"><summary>Comparar los tableros de la pestaña Equipamiento</summary>'+compararFinales(v)+'</details>':'');

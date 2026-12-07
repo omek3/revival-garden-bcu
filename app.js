@@ -258,6 +258,12 @@ function buildView(b,m,mode){
     }
     const variante=buildDeModo(b,enfoque,q.get('etapa')),ajuste=b.ajustes[enfoque==='pvp'?'Arena':'PvE'];
     const control='<div class="build-controls">'+select('enfoque','Build para',[['pvp','PvP · Arena'],['pve','PvE']],enfoque)+selectorEtapa(variante)+'</div>';
+    if(b.id==='123601'){
+        const principal=variante.etapa==='perjuicios';
+        return '<section>'+sectionTitle(principal?'Build de perjuicios · 7 piezas':'Build defensiva · 7 piezas',control)+
+            '<div class="build-brief">'+textoConSets(variante.avanzado.motivo)+'</div>'+
+            '<div class="gear-sheet" data-build="123601" data-enfoque="'+enfoque+'" data-etapa="'+variante.etapa+'">'+equipoBuild(variante)+'</div>'+cartaDestacada(variante)+'</section>';
+    }
     return '<section>'+sectionTitle('Tablero de '+variante.piezas.length+' piezas',control)+
         '<div class="build-brief">'+(esYamiEstudiado(b.id)?(enfoque==='pve'?'Para farmear, usa Resolute Judge. Prueba Chilling Breath si ya haces críticos casi siempre o el rival tiene mucha DEF. ':'Si necesitas actuar antes o sobrevivir, prioriza ese objetivo. ')+'<a href="'+esc(withQuery({vista:'calculos',prueba:enfoque==='pvp'?'Arena':'Oleadas'}))+'">Comparar Chilling Breath y Resolute Judge con mis stats →</a>':(variante.etapa==='rescate'?'Para recuperar a un aliado caído. ':b.id==='103202'?'<a href="'+esc(withQuery({etapa:'rescate'}))+'">Probar rescate con Flourishing Green</a> · ':'')+'<a href="'+esc(withQuery({vista:'calculos'}))+'">Comparar 7 y 8 piezas en Cálculos →</a>')+'</div>'+
         '<div class="gear-sheet" data-build="'+esc(b.id)+'" data-enfoque="'+enfoque+'">'+equipoBuild(variante)+'</div>'+cartaDestacada(b)+

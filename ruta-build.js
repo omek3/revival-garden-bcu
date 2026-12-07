@@ -54,7 +54,7 @@ function compararBotin(a,b,{orden,grado}) {
 // Una pieza usada por varios magos solo ocupa una entrada en la tabla de botín.
 const usoEquipo=new Map();
 for(const b of CLAN.builds){
-    for(const [etapa,modos] of [['Inicial',b.piezasModo],['Superior',b.superior],...Object.entries(b.finales).flatMap(([modo,f])=>Object.entries(f.planes).map(([k,v])=>[k==='ocho'?'8 piezas':k==='defpen'?'7 · DEF PEN':k==='pen'?'7 · PEN y ACC':'7 piezas',{[modo]:v}]))]){
+    for(const [etapa,modos] of [['Inicial',b.piezasModo],['Superior',b.superior],...Object.entries(b.finales).flatMap(([modo,f])=>Object.entries(f.planes).map(([k,v])=>[k==='perjuicios'?'7 · Perjuicios':k==='ocho'?'8 piezas':k==='defpen'?'7 · DEF PEN':k==='pen'?'7 · PEN y ACC':'7 piezas',{[modo]:v}]))]){
         for(const [modo,config] of Object.entries(modos)){
             for(const p of config.piezas||config){
                 if(p.libre)continue;
@@ -315,7 +315,7 @@ function cambiarBuildFarmeo(q,enfoque,etapa){
 
 function tablerosFarmeo(b,q){
     const rec=b.final.recomendada;
-    const opciones=[['','7 · Inicial'],...etapasFinales(b)];
+    const opciones=b.id==='123601'?etapasFinales(b):[['','7 · Inicial'],...etapasFinales(b)];
     const enlaces=opciones.map(([k,nombre])=>{
         const actual=k===b.etapa;
         const piezas=k?(k==='superior'?b.superior[b.clave]:b.final.planes[k]).piezas:b.piezasModo[b.clave];

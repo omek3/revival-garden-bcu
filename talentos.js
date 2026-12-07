@@ -26,7 +26,7 @@ const prioridadesTalento = {
     107101:['matk','recarga','Repetir la habilidad 2 de Nozel permite renovar la reducción de ataque total y el Veneno.'],
     112101:['matk','matk','La habilidad 2 aplica Quemadura y prepara la especial contra enemigos con daño continuo. MATK refuerza el golpe directo.'],
     123401:['atk','def','La provocación de Mars atrae ataques hacia él. Sube DEF antes de invertir en su daño.'],
-    123601:['matk','def','Absolute Protection ayuda a Lotus a sobrevivir para prolongar los perjuicios con la habilidad 2.'],
+    123601:['matk','def','Absolute Protection ayuda a Lotus a sobrevivir para repetir la especial.'],
     120601:['matk','matk','La barrera de grupo de Rades toma su valor del MATK del propio Rades. Esa estadística protege a los cuatro magos.'],
     112201:['matk','matk','Leopold roba vida al atacar y su habilidad 2 potencia el MATK según sus HP actuales. Conviene mantenerlo sano para el siguiente golpe.'],
     109101:['atk','recarga','La habilidad 2 de Charlotte reduce la DEF del grupo rival y puede aplicar Marca. Repetirla abre otra oportunidad para tu atacante.'],
@@ -193,7 +193,7 @@ function talentosPerfil(m,mode){
     const piedras=piedrasPerfil(m,contexto);
     const bloques=real?real.map((p,i)=>ramaJuego(p,i,piedras[i])).join(''):ramas.map((par,i)=>'<section><h3>'+['Ataque','Defensa','Apoyo'][i]+'</h3>'+piedras[i]+'<div class="rotulo-nodos">Nodos activos</div><dl>'+par.map(k=>'<dt>'+nombreTalento(k)+'</dt><dd>'+esc(talentosClan[k][2])+'</dd>').join('')+'</dl></section>').join('');
     return '<div class="sectiontitle"><h2>Talentos recomendados</h2>'+select('talentos','Combate',opciones,contexto)+'</div>'+
-        (real?'<p class="talento-prioridad">'+(m.id==='123601'?'Prioriza Protección absoluta en Defensa. Mantén a Lotus en combate para prolongar los perjuicios con la habilidad 2.':m.id==='123401'?'Prioriza Perfect Defense en Apoyo.':'Prioriza Mana Burst en Ataque.')+' Activa los dos nodos marcados en cada rama. Pasa el ratón, enfoca o toca un icono para leer su efecto.</p><div class="talento-ramas ramas-juego">'+bloques+'</div><p class="caption">Orden y efectos de las capturas de Undead aportadas por el clan. Si tu rueda está reorganizada, guíate por los nombres. Las parejas recomendadas son contiguas en el orden mostrado.</p>':
+        (real?'<p class="talento-prioridad">'+(m.id==='123601'?'Prioriza Protección absoluta en Defensa. Mantén a Lotus en combate para repetir la especial.':m.id==='123401'?'Prioriza Perfect Defense en Apoyo.':'Prioriza Mana Burst en Ataque.')+' Activa los dos nodos marcados en cada rama. Pasa el ratón, enfoca o toca un icono para leer su efecto.</p><div class="talento-ramas ramas-juego">'+bloques+'</div><p class="caption">Orden y efectos de las capturas de Undead aportadas por el clan. Si tu rueda está reorganizada, guíate por los nombres. Las parejas recomendadas son contiguas en el orden mostrado.</p>':
         '<p class="talento-prioridad">Activa primero '+nombreTalento(primero)+'. '+esc(motivo)+'</p><div class="talento-ramas">'+bloques+'</div>'+
         '<p><b>'+esc(opciones.find(([id])=>id===contexto)[1])+'</b> · '+explicacion+'</p>')+
         (m.rol==='Sanador'?'<p>Para curar, invierte primero en MATK y después en defensa o apoyo. El segundo talento de ataque solo interesa para los golpes que infligen daño.</p>':'')+

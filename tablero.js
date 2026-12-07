@@ -4,6 +4,7 @@ function buildDeModo(b,enfoque,etapa){
     if(!b || !['pvp','pve'].includes(enfoque))return b;
     const clave=enfoque==='pvp'?'Arena':'PvE',final=b.finales[clave];
     if(etapa==null || ((etapa==='mixto'||esPen(etapa))&&!final.planes[etapa]))etapa=final.recomendada;
+    if(b.id==='123601')etapa=enfoque==='pve'&&['siete','superior'].includes(etapa)?'siete':'perjuicios';
     if(b.id==='123401'&&etapa==='superior')etapa='siete';
     const completo=Object.hasOwn(final.planes,etapa);
     const avanzado=completo?final.planes[etapa]:etapa==='superior'?b.superior[clave]:null;
@@ -22,6 +23,7 @@ const paresAtaque=[
 function etapasFinales(b,todas=false){
     const f=b.final||b.finales.PvE;
     const ataque=paresAtaque.filter(([k])=>todas||k===(esPen(b.etapa)?b.etapa:'siete')).map(([k,t])=>[k,'7 · '+t]);
+    if(b.id==='123601')return [['perjuicios','7 · Perjuicios'],...(b.enfoque==='pve'?[['siete','7 · Resistencia']]:[])];
     if(b.id==='123401')return [['siete','7 · Resistencia'],['ocho','8 · Más substats']];
     return [['superior','7 · Superior'],...(f.planes.mixto?[['mixto',f.planes.mixto.piezas[0].set==="Traveler's Essentials"?'7 · Apertura':'7 · Equilibrio']]:[]),
         ...(f.pruebaPen?ataque:[['siete',f.planes.siete.piezas[0].set==='Secret of the Deep Sea'?'7 · Curación':'7 · Resistencia']]),...(f.planes.rescate?[['rescate','7 · Rescate']]:[]),['ocho','8 · Más substats']];
@@ -45,6 +47,7 @@ function elegirPar(b,url){
         '<p>Compara el daño medio de varias rotaciones con el mismo rival, beneficios y SP. No hay un umbral universal confirmado. '+source('https://www.hideoutgacha.com/games/black-clover-m/beginner-guide','Estadísticas')+' · '+source('https://www.hideoutgacha.com/games/black-clover-m/gear-guide','Bonos')+' · '+source('https://www.hideoutgacha.com/games/black-clover-m/damage-calculator','Simular daño')+'</p></details></section>';
 }
 function selectorEtapa(b){
+    if(b.id==='123601')return b.enfoque==='pvp'?'':select('etapa','Etapa de equipo', [['perjuicios','Perjuicios · Recomendada'],['siete','Resistencia · Alternativa']],b.etapa);
     const rec=(b.final||b.finales.PvE).recomendada;
     return select('etapa','Etapa de equipo',[['','7 · Inicial'],...etapasFinales(b,true).map(([k,v])=>[k,v+(k===rec?' · Recomendada':'')])],b.etapa||'');
 }
