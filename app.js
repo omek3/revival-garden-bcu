@@ -448,6 +448,7 @@ root.addEventListener('focusout',e=>{
 });
 root.addEventListener('change',e=>{
     const el=e.target;
+    if(el.closest('.estudio-academia'))return;
     if(el.matches('[data-mover]')){if(el.value!=='')intercambiarPlazas(Number(el.dataset.mover),Number(el.value));return}
     if(el.matches('[data-plaza]')){cambiarPlaza(el,Number(el.dataset.plaza),el.value);return}
     if(el.matches('.filter-control select'))el.previousElementSibling.innerHTML=filterSymbol(el.name,el.value);

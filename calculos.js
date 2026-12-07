@@ -4,7 +4,7 @@ const estudios=new Map(),pendientesCalculo=new Set();
 function panelCalculos(m,b){
     if(!m.ficha?.stats)return '<p>Sin verificar. Falta el kit de esta variante y rareza. No se han usado datos de otro mago.</p>';
     const q=splitRoute().q,pvp=q.get('enfoque')?q.get('enfoque')==='pvp':q.get('modo')?.startsWith('arena-');
-    const v=b&&buildDeModo(b,pvp?'pvp':'pve',q.get('etapa'));
+    const v=b&&m.id!=='100502'&&buildDeModo(b,pvp?'pvp':'pve',q.get('etapa'));
     return '<div class="study" data-estudio="'+esc(m.id)+'"><p role="status">Cargando cálculos…</p></div>'+
         (v?'<details class="study-original"><summary>Comparar los tableros de la pestaña Equipamiento</summary>'+compararFinales(v)+'</details>':'');
 }
@@ -26,6 +26,7 @@ function cargarCalculos(){
     document.head.append(s);
 }
 function mostrarEstudio(id,d){
+    if(id==='100502')return estudioAcademia(d);
     const q=splitRoute().q,pvp=q.get('enfoque')?q.get('enfoque')==='pvp':q.get('modo')?.startsWith('arena-');
     const mode=Object.hasOwn(d.modos,q.get('prueba'))?q.get('prueba'):pvp?'Arena':'Jefe';
     const t=d.modos[mode],a=t.a,u=t.Umbrales[0],num=x=>Number(x).toLocaleString('es-ES',{maximumFractionDigits:2,useGrouping:'always'}),sets=textoConSets;
@@ -69,3 +70,63 @@ function mostrarEstudio(id,d){
     return '<h2>'+(yami?'Qué par equipar':'Cálculos de equipo')+'</h2><div class="study-modes" role="group" aria-label="Escenario del estudio">'+nav+'</div>'+
         (yami?panelParYami(id,mode)+fold('Estudio general · siete u ocho piezas, rotaciones y fórmulas',general):general);
 }
+
+// En todos los encuentros se conserva la referencia de ocho piezas del ensayo de jefe.
+const rivalesAcademia={Oleadas:'Oleadas',Jefe:'Jefe',Arena:'Arena',Blindado:'Defensa alta'};
+const camposAcademia={0:'ATK',1:'MATK',4:'ACC',6:'CRIT Rate (%)',7:'CRIT DMG (%)',10:'PEN',14:'DEF efectiva',17:'DMG RES',20:'CRIT RES (%)',23:'Endurance'};
+const golpesAcademia=[['Habilidad 1','Double Strike',1],['Habilidad 2','Horizontal Slash',1.4],['Especial',"Teacher’s Dignity",1.6],['Combinado','Combined Attack',.7]];
+function resultadoAcademia(v){
+    const limitar=x=>Math.min(1,Math.max(0,x));
+    const crit=limitar((v[6]-.85*v[20])/100),bloqueo=limitar(.2+(v[17]-v[4])/Math.max(1,v[17]+v[4]));
+    const normal=(v[0]+v[1])*10000/(10000+v[14])*(1-.5*limitar(v[23]/(v[10]+10)));
+    return {crit,bloqueo,normal,media:normal*(1+crit*v[7]/100)*(1-.3*bloqueo)};
+}
+function tablaAcademia(v){
+    const r=resultadoAcademia(v),n=x=>numPar(Math.round(x),0);
+    return '<p>Probabilidad de crítico <b>'+numPar(r.crit*100)+' %</b> · Probabilidad de bloqueo <b>'+numPar(r.bloqueo*100)+' %</b></p>'+
+        '<table><caption>Daño por objetivo · habilidades de nivel 1</caption><thead><tr><th>Habilidad</th><th>Normal</th><th>Media estimada</th></tr></thead><tbody>'+
+        golpesAcademia.map(([tipo,nombre,k])=>'<tr><th scope="row">'+tipo+'<small>'+nombre+'</small></th><td>'+n(r.normal*k)+'</td><td><strong>'+n(r.media*k)+'</strong></td></tr>').join('')+
+        '</tbody></table><p class="caption">El golpe normal excluye críticos y bloqueos. La media pondera ambos. El combinado solo cuenta la aportación de Yami.</p>';
+}
+function estudioAcademia(d){
+    const q=splitRoute().q,solicitado=q.get('prueba');
+    const modo=Object.hasOwn(rivalesAcademia,solicitado)?solicitado:q.get('modo')?.startsWith('arena-')?'Arena':q.get('modo')?.includes('jefe')?'Jefe':'Oleadas';
+    const b=buildDeModo(builds.find(x=>x.id==='100502'),'pve','ocho');
+    const ref=d.modos.Jefe.golpes[8],v={...ref.inputs};
+    for(const i of [14,17,20,23])v[i]=d.modos[modo].golpes[8].inputs[i];
+    const campos=ids=>ids.map(i=>'<label>'+camposAcademia[i]+'<input type="number" min="0" step="any" required data-valor="'+i+'" value="'+v[i]+'"></label>').join('');
+    const sets=[...new Set(b.piezas.filter(p=>!p.libre).map(p=>p.set))].map(s=>'2 × '+nombreSet(s,'LR')).join(' · ');
+    return '<section class="estudio-academia"><h2>Build universal · 8 piezas</h2><p>LR +12 · '+sets+' · 4 piezas libres con ATK</p>'+
+        '<p>Las ocho piezas aportan <b>22.978 ATK</b> en estadísticas principales. Prioridad de substats · '+esc(b.substats)+'</p>'+
+        '<h3>Rival de referencia</h3><div class="rivales-academia">'+Object.entries(rivalesAcademia).map(([k,n])=>'<button type="button" data-rival="'+k+'" aria-pressed="'+(modo===k)+'">'+n+'</button>').join('')+'</div>'+
+        '<div class="campos-academia">'+campos([14,23,17,20])+'</div>'+
+        '<details><summary>Ajustar las estadísticas de Yami</summary><p>Introduce los valores finales del golpe que quieres probar. Si ya incluyen un bono, cuéntalo una sola vez.</p><div class="campos-academia">'+campos([0,1,4,10,6,7])+'</div>'+
+        '<p>Para probar los talentos recomendados, incorpora +2.500 a ATK y MATK y +20 PEN si faltan en tu ficha. Piercing Strike suma 5 puntos de CRIT Rate por acumulación, hasta 25. Conviction 3/3 aporta 20 puntos de CRIT DMG al usar una habilidad.</p><button type="button" data-restaurar-yami>Restablecer a Yami de referencia</button></details>'+
+        '<p class="caption">El ejemplo parte de substats simuladas, sin talentos, carta, accesorios ni beneficios temporales. Introduce tus valores para estimar tu daño.</p><div class="resultado-academia" aria-live="polite">'+tablaAcademia(v)+'</div>'+
+        '<p>La habilidad 2 aumenta PEN antes del golpe. Para medirla, introduce su PEN activa y lee esa fila. Haz lo mismo con los beneficios de la básica. La tabla aplica las mismas estadísticas a todas las filas.</p>'+
+        '<details><summary>Datos de partida y límites del cálculo</summary><p>Yami LR 125, rango 4. Dos piezas de 3.896 ATK y seis de 2.531 ATK. El ejemplo incluye bonos de equipo y substats simuladas, sin carta, accesorios, talentos ni mejoras temporales. Cambiar de rival conserva tus estadísticas.</p>'+
+        '<p>Referencia inicial · ATK '+numPar(ref.inputs[0])+', MATK '+numPar(ref.inputs[1])+', ACC '+ref.inputs[4]+', PEN '+ref.inputs[10]+', CRIT Rate '+numPar(ref.inputs[6])+' % y CRIT DMG '+numPar(ref.inputs[7])+' %.</p>'+
+        '<p>Los coeficientes totales sobre ATK + MATK son 100 %, 140 %, 160 % y 70 %, respectivamente. La estimación aplica DEF, PEN frente a Endurance, crítico frente a CRIT RES y bloqueo frente a ACC. El modelo supone que un bloqueo reduce el daño un 30 %. Son rivales ilustrativos y golpes aislados, sin afinidad, rotaciones ni efectos de control.</p>'+
+        '<p>Como comprobación, con el jefe y los valores iniciales, Hideout dio '+ref.hits.map(h=>numPar(Number(h[1]),0)).join(' / ')+' de daño normal en el orden de la tabla. Puede haber diferencias de redondeo.</p>'+
+        source(d.url,'Habilidades de Yami')+' · '+source('https://www.hideoutgacha.com/games/black-clover-m/damage-calculator','Calculadora de Hideout')+'</details>'+
+        '<p><a href="'+esc(withQuery({vista:'build',prueba:null,etapa:null}))+'">Volver al equipamiento</a></p></section>';
+}
+function actualizarAcademia(box){
+    const inputs=[...box.querySelectorAll('[data-valor]')];
+    box.querySelector('.resultado-academia').innerHTML=inputs.every(i=>i.validity.valid)?tablaAcademia(Object.fromEntries(inputs.map(i=>[i.dataset.valor,i.valueAsNumber]))):'<p>Completa las estadísticas con valores iguales o superiores a cero.</p>';
+}
+document.addEventListener('input',e=>{
+    const box=e.target.closest('.estudio-academia');
+    if(!box||!e.target.matches('[data-valor]'))return;
+    if(+e.target.dataset.valor>=14)box.querySelectorAll('[data-rival]').forEach(b=>b.setAttribute('aria-pressed','false'));
+    actualizarAcademia(box);
+});
+document.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-rival],[data-restaurar-yami]'),box=btn?.closest('.estudio-academia');
+    if(!box)return;
+    const modo=btn.dataset.rival;
+    if(modo)box.querySelectorAll('[data-rival]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+    const valores=estudios.get('100502').modos[modo||'Jefe'].golpes[8].inputs;
+    for(const i of box.querySelectorAll('[data-valor]'))if((+i.dataset.valor>=14)===Boolean(modo))i.value=valores[i.dataset.valor];
+    actualizarAcademia(box);
+});
