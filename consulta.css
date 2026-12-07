@@ -508,9 +508,17 @@ input::placeholder{color:var(--dim);opacity:1}
 .joyas h3 small{font:400 .95rem system-ui;margin-left:.5em}
 .joyas dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 8px;gap:12px}
 .joyas dl>div,.piedra{display:flex;gap:10px;align-items:flex-start}
-.sello-guia{flex:none;color:var(--wine);margin-top:2px}
+.trio-guia{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-block:12px}
 .joyas dd{margin:0}
 .joyas dd span{display:block}
 .joyas p{margin:8px 0;line-height:1.5}
 .piedra{border-left:3px solid var(--wine);background:var(--surface);padding:12px;margin-bottom:18px;line-height:1.45}
 @container(max-width:490px){.joyas dl{grid-template-columns:1fr}.joyas dd span{display:inline;margin-left:.5em}.joyas dd span span{margin:0}}
+
+.icono-guia{object-fit:contain;flex:none}
+.joyas .icono-guia{background:#f3eddf;border-radius:5px;padding:3px}
+button.piedra{width:100%;text-align:left;font:inherit;line-height:1.45;color:inherit;border:0;border-left:3px solid var(--wine);border-radius:0;min-height:6.4rem}
+[data-guia]{cursor:help}
+[data-guia] b,.joyas [data-guia] strong{text-decoration:underline dotted;text-underline-offset:4px}
+[data-guia]:is(:focus-visible,.estado-activo){outline:2px solid var(--wine);outline-offset:3px}
+@media(max-width:720px){button.piedra{min-height:0}}

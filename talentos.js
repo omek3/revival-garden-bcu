@@ -90,7 +90,7 @@ function piedrasPerfil(m,contexto){
         [stat,cura||barrera?'Comprueba que aumente MATK para reforzar la '+(cura?'cura.':'barrera.'):golpe?(['100501','105001','105201'].includes(m.id)?'Compara CRIT DMG si ya haces críticos con frecuencia.':'Prioriza daño estable. Prueba crítico si mejora tu daño medio.'):'Baja prioridad. Solo mejora tus golpes.'],
         ['DEF',contexto==='jefe'?'Para aguantar golpes del jefe. Pierde valor si ignora DEF.':arena?'Para resistir la apertura. Valora DMG RES si puedes bloquear con frecuencia.':'Para reducir el desgaste entre oleadas.'],
         velocidad?['SPD','Para actuar antes '+(golpe?'del rival.':'y preparar el turno del atacante.')+' Si ya lo consigues, usa HP.']:['HP',vida?'También refuerza la barrera de Baro.':cura?'Para sobrevivir hasta la cura. Usa SPD si necesitas proteger antes.':'Para sobrevivir. Cambia a SPD si necesitas adelantar un turno.']
-    ].map(([s,t])=>'<div class="piedra">'+selloGuia('Piedra')+'<div><b>Piedra · '+s+'</b><br>'+t+'</div></div>');
+    ].map(([s,t])=>piedraGuia(s,t));
 }
 function talentosPerfil(m,mode){
     const guia='https://www.hideoutgacha.com/games/black-clover-m/';

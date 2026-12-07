@@ -5,7 +5,7 @@
     tip.id='ayuda-estado';tip.setAttribute('role','tooltip');tip.className='ayuda-estado';tip.hidden=true;
     document.body.append(tip);
     let activo=null,temporizador,fijado=false,descartado=null;
-    const disparador='.estado-termino,[data-conjunto]';
+    const disparador='.estado-termino,[data-conjunto],[data-guia]';
     function cerrar(){
         clearTimeout(temporizador);
         if(activo){activo.removeAttribute('aria-describedby');activo.classList.remove('estado-activo');}
@@ -38,7 +38,17 @@
         clearTimeout(temporizador);
         if(activo===btn)return;
         cerrar();
-        if(btn.hasAttribute('data-conjunto')){
+        if(btn.hasAttribute('data-guia')){
+            const titulo=document.createElement('strong'),texto=document.createElement('p');
+            titulo.textContent=btn.dataset.guia;
+            const [principal,bono]=btn.dataset.efecto.split(' Bono 3/3 · ');
+            texto.textContent=principal;
+            if(bono){
+                const linea=document.createElement('p'),etiqueta=document.createElement('b');
+                etiqueta.textContent='Bono 3/3 · ';linea.append(etiqueta,bono);texto.append(linea);
+            }
+            tip.replaceChildren(titulo,texto);
+        }else if(btn.hasAttribute('data-conjunto')){
             tip.replaceChildren(contenidoAyudaSet(btn));
         }else{
             const data=ayudasEfecto.datos.get(btn);
