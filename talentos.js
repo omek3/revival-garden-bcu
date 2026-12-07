@@ -26,7 +26,7 @@ const prioridadesTalento = {
     107101:['matk','recarga','Repetir la habilidad 2 de Nozel permite renovar la reducción de ataque total y el Veneno.'],
     112101:['matk','matk','La habilidad 2 aplica Quemadura y prepara la especial contra enemigos con daño continuo. MATK refuerza el golpe directo.'],
     123401:['atk','def','La provocación de Mars atrae ataques hacia él. Sube DEF antes de invertir en su daño.'],
-    123601:['matk','recarga','La habilidad 2 de Lotus prolonga los perjuicios del objetivo. Acortar su recarga facilita mantenerlos durante otra rotación.'],
+    123601:['matk','def','Absolute Protection ayuda a Lotus a sobrevivir para prolongar los perjuicios con la habilidad 2.'],
     120601:['matk','matk','La barrera de grupo de Rades toma su valor del MATK del propio Rades. Esa estadística protege a los cuatro magos.'],
     112201:['matk','matk','Leopold roba vida al atacar y su habilidad 2 potencia el MATK según sus HP actuales. Conviene mantenerlo sano para el siguiente golpe.'],
     109101:['atk','recarga','La habilidad 2 de Charlotte reduce la DEF del grupo rival y puede aplicar Marca. Repetirla abre otra oportunidad para tu atacante.'],
@@ -67,7 +67,7 @@ function nombreTalento(key){
     return '<strong data-talento-es="'+esc(es)+'">'+esc(en)+'</strong>';
 }
 function seleccionTalentos(m,contexto){
-    if(['123401','100502'].includes(m.id))return {juego:planNodos(m.id,contexto)};
+    if(['123401','100502','123601'].includes(m.id))return {juego:planNodos(m.id,contexto)};
     const [stat,primero,motivo]=prioridadesTalento[m.id];
     const ofensivo=m.rol==='Atacante', jefe=contexto==='jefe', arena=contexto==='arena';
     const golpe=primero==='crit'||m.id==='100501'?'crit':'dano';
@@ -108,10 +108,10 @@ function listaPiedras(rama,excepto){
 function piedrasPerfil(m,contexto){
     const arena=contexto==='arena',golpe=m.rol==='Atacante',cura=m.rol==='Sanador';
     const barrera=['120601','100201'].includes(m.id),vida=m.id==='134101',mars=m.id==='123401';
-    const velocidad=!['100101','103101','105101','109201'].includes(m.id)&&!vida&&!cura&&(arena||['Apoyo','Debilitador'].includes(m.rol));
+    const velocidad=!(m.id==='123601'&&contexto==='jefe')&&!['100101','103101','105101','109201'].includes(m.id)&&!vida&&!cura&&(arena||['Apoyo','Debilitador'].includes(m.rol));
     const ataque=cura?'Refuerza las curas que escalan con MATK.':barrera?'Aumenta el MATK que determina la barrera.':golpe?(['100501','105001','105201'].includes(m.id)?'Daño estable. Compara CRIT DMG en tus turnos con alta probabilidad de crítico.':'Potencia los golpes aunque no sean críticos.'):'Prioridad baja si tu función principal es proteger o controlar.';
     const defensa=mars?'Para resistir golpes. Prueba DMG RES si activa Adventure más a menudo.':contexto==='jefe'?'Para resistir al jefe si sus golpes se reducen con DEF.':arena?'Para sobrevivir a la apertura sin depender del bloqueo.':'Para reducir el desgaste entre oleadas.';
-    const apoyo=velocidad?(golpe?'Para atacar a tiempo. Si el orden no cambia, usa Max HP.':mars?'Para controlar antes. Si ya llegas a tiempo, usa Max HP.':'Para preparar el turno del atacante. Si ya lo haces, usa Max HP.'):vida?'Refuerza también la barrera de Baro.':cura?'Mejora la supervivencia y la cura de Hope (Esperanza) 3/3. Prueba SPD si llegas tarde.':'Para sobrevivir. Prueba SPD si permite adelantar un turno decisivo.';
+    const apoyo=m.id==='123601'?(velocidad?'Para aplicar perjuicios antes del atacante. Si ya llegas a tiempo, usa Max HP.':'Para aguantar al jefe. Usa SPD si necesitas aplicar perjuicios antes del atacante.'):velocidad?(golpe?'Para atacar a tiempo. Si el orden no cambia, usa Max HP.':mars?'Para controlar antes. Si ya llegas a tiempo, usa Max HP.':'Para preparar el turno del atacante. Si ya lo haces, usa Max HP.'):vida?'Refuerza también la barrera de Baro.':cura?'Mejora la supervivencia y la cura de Hope (Esperanza) 3/3. Prueba SPD si llegas tarde.':'Para sobrevivir. Prueba SPD si permite adelantar un turno decisivo.';
     return [[0,ataque],[0,defensa],[velocidad?0:2,apoyo]].map(([indice,razon],rama)=>
         tarjetaPiedra(piedrasCentrales[rama][indice],razon)+'<details class="otras-piedras"><summary>Ver las otras dos piedras</summary>'+listaPiedras(rama,indice)+'</details>');
 }
@@ -138,10 +138,18 @@ const nodosJuego={
   19:['Increased Endurance','Aguante','Endurance +20','Mejora la mitigación frente a PEN mientras quede margen.'],
   20:['Ironclad Defense','Defensa férrea','CRIT RES +10 %','Reduce la probabilidad de recibir críticos.'],
   21:['Piercing Strike','Golpe perforante','CRIT Rate hasta +25 %','Cada uso de habilidad otorga +5 % de CRIT Rate. Hasta 5 acumulaciones.'],
-  22:['Increased DMG RES','Resistencia al daño','DEF y CRIT RES hasta +15 %','Aunque el nombre indica DMG RES, el texto otorga +3 % de DEF y +3 % de CRIT RES por habilidad. Hasta 5 acumulaciones.']
+  22:['Increased DMG RES','Resistencia al daño','DEF y CRIT RES hasta +15 %','Aunque el nombre indica DMG RES, el texto otorga +3 % de DEF y +3 % de CRIT RES por habilidad. Hasta 5 acumulaciones.'],
+  23:['Increased All ATK','Aumento de ataque total','All ATK +2.500','Suma 2.500 ATK y 2.500 MATK.'],
+  24:["Berserker's Fury",'Furia del berserker','Daño infligido +5 %','Aumenta el daño propio de Lotus. No amplifica el daño del resto del equipo.'],
+  25:['Absolute Protection','Protección absoluta','DEF +3.000','Aumenta la DEF desde el inicio del combate, sin necesidad de acumular efectos.']
 };
 function planNodos(id,modo){
     const mars=id==='123401',arena=modo==='arena',jefe=modo==='jefe';
+    if(id==='123601')return [
+        [[1,2,23,4,24,6],2,arena?'Prioridad baja. PEN y ataque mejoran tus golpes. Si te bloquean a menudo, prueba 3 + 4. ACC no tiene una mejora confirmada sobre la aplicación de perjuicios.':'Combina PEN con el ataque fijo. Si ya tienes mucho ataque y crítico, compara 5 + 6 por daño propio. Ninguna pareja prolonga los perjuicios.'],
+        [[7,19,9,10,11,25],5,arena?'La DEF y la resistencia al crítico protegen a Lotus desde el primer golpe para que pueda controlar al rival.':'Conserva los 3.000 de DEF. Si tu rueda permite unir 6 y 1, prueba esa pareja contra enemigos que apenas hacen críticos. Si ignoran DEF, valora 2 + 3.'],
+        [[13,14,15,21,22,18],jefe?5:4,jefe?'Para jefes largos, conserva el nodo 5 y añade el beneficio aleatorio del 6 cada diez turnos de batalla. Si terminas antes o buscas daño estable, usa 4 + 5.':'Al usar habilidades, acumulas hasta +25 % de probabilidad crítica, +15 % de DEF y +15 % de resistencia al crítico. El nodo 5 es la prioridad.']
+    ];
     const ataque=[[1,2,3,4,5,6],2,mars?'Inversión secundaria. El ataque fijo y PEN mejoran los golpes de Mars. Si te bloquean a menudo, prueba 3 + 4.':'Mana Burst potencia todos tus golpes. Si el rival bloquea a menudo o ya aprovechas poco la PEN adicional, prueba 3 + 4.'];
     const defensa=mars?
         [[7,8,9,10,11,12],2,arena?'Endurance y HP protegen desde la apertura. Si ya alcanzas el límite de mitigación por Endurance o sufres muchos críticos, usa 5 + 6.':'Prioriza aguante y vida si el enemigo tiene suficiente PEN. Si el aguante extra apenas reduce el daño, prueba 5 + 6. Con Adventure, 3 + 4 interesa si aumenta tus bloqueos.']:
@@ -185,11 +193,10 @@ function talentosPerfil(m,mode){
     const piedras=piedrasPerfil(m,contexto);
     const bloques=real?real.map((p,i)=>ramaJuego(p,i,piedras[i])).join(''):ramas.map((par,i)=>'<section><h3>'+['Ataque','Defensa','Apoyo'][i]+'</h3>'+piedras[i]+'<div class="rotulo-nodos">Nodos activos</div><dl>'+par.map(k=>'<dt>'+nombreTalento(k)+'</dt><dd>'+esc(talentosClan[k][2])+'</dd>').join('')+'</dl></section>').join('');
     return '<div class="sectiontitle"><h2>Talentos recomendados</h2>'+select('talentos','Combate',opciones,contexto)+'</div>'+
-        (real?'<p class="talento-prioridad">'+(m.id==='123401'?'Prioriza Perfect Defense en Apoyo.':'Prioriza Mana Burst en Ataque.')+' Activa los dos nodos marcados en cada rama. Pasa el ratón, enfoca o toca un icono para leer su efecto.</p><div class="talento-ramas ramas-juego">'+bloques+'</div><p class="caption">Orden y efectos de las capturas de Undead aportadas por el clan. Si tu rueda está reorganizada, guíate por los nombres. Las parejas recomendadas son contiguas en el orden mostrado.</p>':
+        (real?'<p class="talento-prioridad">'+(m.id==='123601'?'Prioriza Protección absoluta en Defensa. Mantén a Lotus en combate para prolongar los perjuicios con la habilidad 2.':m.id==='123401'?'Prioriza Perfect Defense en Apoyo.':'Prioriza Mana Burst en Ataque.')+' Activa los dos nodos marcados en cada rama. Pasa el ratón, enfoca o toca un icono para leer su efecto.</p><div class="talento-ramas ramas-juego">'+bloques+'</div><p class="caption">Orden y efectos de las capturas de Undead aportadas por el clan. Si tu rueda está reorganizada, guíate por los nombres. Las parejas recomendadas son contiguas en el orden mostrado.</p>':
         '<p class="talento-prioridad">Activa primero '+nombreTalento(primero)+'. '+esc(motivo)+'</p><div class="talento-ramas">'+bloques+'</div>'+
         '<p><b>'+esc(opciones.find(([id])=>id===contexto)[1])+'</b> · '+explicacion+'</p>')+
         (m.rol==='Sanador'?'<p>Para curar, invierte primero en MATK y después en defensa o apoyo. El segundo talento de ataque solo interesa para los golpes que infligen daño.</p>':'')+
-        (m.id==='123601'?'<p>Si An Insight into Hardships te impide usar la habilidad 2, cambia su reducción de recarga por Swiftness cuando empieces turnos con menos de 2 SP.</p>':'')+
         '<details><summary>Cómo elegir, conseguir y mejorar piedras</summary><p>Elige una piedra central por rama. Los nueve valores corresponden a las piedras de las capturas de Undead aportadas por el clan. Comprueba el valor si tienes otra calidad. Los dos nodos activos se eligen aparte.</p><p>Las recomendaciones suponen que desconoces las estadísticas del rival. Para decidir entre All ATK y CRIT DMG, compara el daño medio con el mismo enemigo y los mismos beneficios. Para SPD, comprueba si esos tres puntos cambian el orden de actuación.</p><p>Busca piedras normales desde el piso 7, raras desde el 14 y legendarias en el 15. Cinco normales del mismo tipo y 30.000 Yul dan una rara. Cinco raras y 50.000 Yul dan una legendaria. Reserva las brillantes para cuando te interese recolocar nodos.</p>'+source(guia+'database/items','Piedras')+' · '+source(guia+'stage-guide','Pisos')+' · '+source(guia+'hideout-guide','Combinación')+'</details>'+
         '<details><summary>Desbloqueo y criterio de la guía</summary><p>El árbol se abre al llegar a UR. Puedes activar dos talentos por rama. Desbloquear los seis de una rama abre su ranura de piedra tallada.</p><p>'+(real?'Los efectos se han transcrito del juego. Los nombres en español son orientativos.':'Los efectos proceden de la ficha de esta variante.')+' La selección por combate es una recomendación editorial basada en su kit. '+source(guia+'damage-calculator','Límite de talentos activos')+'</p></details>'+
         '<p class="caption">Revisión del 7 dic 2026 · '+(real?source(m.ficha.fuente,'Kit del personaje en Hideout'):source(m.ficha.fuente+'#talents','Árbol de esta variante en Hideout'))+'</p>';
