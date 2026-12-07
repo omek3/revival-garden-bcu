@@ -249,6 +249,11 @@ function buildView(b,m,mode){
     const q=splitRoute().q;
     const enfoque=enfoqueFicha(mode);
     if(!b)return sectionTitle('Equipamiento',select('enfoque','Build para',[['pvp','PvP · Arena'],['pve','PvE']],enfoque))+accesoriosPerfil(m,enfoque)+'<p>El tablero de equipo de esta variante sigue pendiente.</p>';
+    if(b.id==='100502'){
+        const universal=buildDeModo(b,'pve','ocho');
+        return '<section>'+sectionTitle('Build universal · 8 piezas')+
+            '<div class="gear-sheet" data-build="100502" data-enfoque="pve" data-etapa="ocho">'+equipoBuild(universal,'LR',12)+'</div>'+cartaDestacada(b)+'</section>';
+    }
     const variante=buildDeModo(b,enfoque,q.get('etapa')),ajuste=b.ajustes[enfoque==='pvp'?'Arena':'PvE'];
     const control='<div class="build-controls">'+select('enfoque','Build para',[['pvp','PvP · Arena'],['pve','PvE']],enfoque)+selectorEtapa(variante)+'</div>';
     return '<section>'+sectionTitle('Tablero de '+variante.piezas.length+' piezas',control)+
@@ -509,7 +514,7 @@ root.addEventListener('change',e=>{
         return;
     }
     if(el.name==='grado-pieza'||el.name==='mejora-pieza'){
-        const sheet=el.closest('.gear-sheet'),b=buildDeModo(builds.find(x=>x.id===sheet.dataset.build),sheet.dataset.enfoque,splitRoute().q.get('etapa'));
+        const sheet=el.closest('.gear-sheet'),b=buildDeModo(builds.find(x=>x.id===sheet.dataset.build),sheet.dataset.enfoque,sheet.dataset.etapa??splitRoute().q.get('etapa'));
         const grado=sheet.querySelector('[name=grado-pieza]').value;
         const niveles=window.CLAN.equipo.piezas[b.piezas[0].objeto][grado].mejora.length;
         const nivel=Math.min(Number(sheet.querySelector('[name=mejora-pieza]').value),niveles-1);

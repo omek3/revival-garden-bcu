@@ -34,7 +34,10 @@ function ayudaGuia(titulo,efecto){
 function iconoGuia(archivo){
     return '<img class="icono-guia" src="assets/guias/'+archivo+'" width="44" height="44" alt="">';
 }
-function familiaJoya(n){return '<span data-talento-es="'+n+'">'+inglesJoya[n]+'</span>';}
+function emblemaJoya(n){
+    return '<img class="emblema-joya" src="assets/guias/emblemas/'+inglesJoya[n].toLowerCase()+'.png" width="22" height="25" alt="">';
+}
+function familiaJoya(n){return emblemaJoya(n)+'<span data-talento-es="'+n+'">'+inglesJoya[n]+'</span>';}
 
 // Excepciones y condiciones de uso ligadas al kit de cada variante.
 const criterioJoya={
@@ -115,7 +118,7 @@ function planJoyas(m,arena){
 }
 function accesoriosPerfil(m,enfoque){
     const arena=enfoque==='pvp',id=m.id,rol=m.rol;
-    const titulo='<h3>Accesorios <small>LR · '+(arena?'Arena':'PvE')+'</small></h3>';
+    const titulo='<h3>Accesorios <small>LR · '+(m.id==='100502'?'Universal':arena?'Arena':'PvE')+'</small></h3>';
     if(!clasesJoyas[rol])return '<section class="joyas">'+titulo+'<p>Sin verificar. Confirma la clase de esta variante antes de gastar un selector exclusivo.</p></section>';
     const {primera,segunda,uso,cambio}=planJoyas(m,arena);
     const atacante=rol==='Atacante',magico=prioridadesTalento[id]?.[0]==='matk';
@@ -125,7 +128,7 @@ function accesoriosPerfil(m,enfoque){
     const slots=['Collar','Anillo','Pendientes'].map((n,i)=>{
         const archivo=dibujosJoya[primera][i];
         const ayuda=efectos[i]+' Objetivo orientativo. Comprueba las principales disponibles.'+(archivo?'':' Icono genérico de ranura.')+' Bono 3/3 · '+bonosJoya[primera];
-        return '<div tabindex="0" role="group" aria-label="'+esc(n+' · '+primera)+'"'+ayudaGuia(n+' · '+tituloFamilia(primera)+' · '+statsJ[i],ayuda)+'>'+iconoGuia(archivo?archivo+'.png':'ranura-'+i+'.svg')+'<div><dt>'+n+'</dt><dd><strong>'+statsJ[i]+'</strong></dd></div></div>';
+        return '<div tabindex="0" role="group" aria-label="'+esc(n+' · '+primera)+'"'+ayudaGuia(n+' · '+tituloFamilia(primera)+' · '+statsJ[i],ayuda)+'>'+'<span class="pieza-joya">'+iconoGuia(archivo?archivo+'.png':'ranura-'+i+'.svg')+emblemaJoya(primera)+'</span><div><dt>'+n+'</dt><dd><strong>'+statsJ[i]+'</strong></dd></div></div>';
     }).join('');
     const trio=f=>'<div class="trio-guia" tabindex="0" role="group" aria-label="'+esc(tituloFamilia(f))+'"'+ayudaGuia(tituloFamilia(f)+' · 3/3',bonosJoya[f])+'>'+dibujosJoya[f].map((k,i)=>iconoGuia(k?k+'.png':'ranura-'+i+'.svg')).join('')+'<b>'+familiaJoya(f)+' · 3/3</b></div>';
     const bono=f=>'<b tabindex="0"'+ayudaGuia(tituloFamilia(f)+' · 3/3',bonosJoya[f])+'>'+familiaJoya(f)+' · 3/3</b>';

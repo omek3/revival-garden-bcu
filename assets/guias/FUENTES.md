@@ -9,3 +9,5 @@ Los SVG son símbolos genéricos de ranura de la guía.
 Guía comunitaria by omek. Las ilustraciones pertenecen a sus respectivos titulares.
 
 Los 25 iconos de nodos y los textos de Mars, Yami Academy y Lotus proceden de capturas del juego aportadas por el clan. Los números de posición siguen el orden comunicado para cada rama.
+
+Los diez emblemas de conjuntos de accesorios proceden de las capturas de Undead aportadas por el clan.
