@@ -527,3 +527,14 @@ button.piedra{width:100%;text-align:left;font:inherit;line-height:1.45;color:inh
 .joyas .joya-elegida b{font-size:1.18em}
 .joyas small+dl{margin-top:9px}
 .joyas b[data-guia]{text-decoration:underline dotted;text-underline-offset:4px}
+
+.talento-ramas button.piedra{margin-bottom:6px}
+.talento-ramas .otras-piedras{margin:0 0 16px;padding:0 0 8px;border-top:0}
+.otra-piedra{display:flex;align-items:flex-start;gap:10px;margin:12px 0;line-height:1.45}
+.rotulo-nodos{color:var(--dim);font-weight:600;font-size:.88rem;margin-bottom:10px}
+
+@media(min-width:721px){
+  .talento-ramas{row-gap:0}
+  .talento-ramas section{display:grid;grid-row:span 5;grid-template-rows:subgrid}
+  .talento-ramas .otras-piedras{align-self:start}
+}

@@ -81,16 +81,38 @@ function enfoqueFicha(mode){
     const valor=splitRoute().q.get('enfoque');
     return ['pvp','pve'].includes(valor)?valor:mode.id.startsWith('arena-')?'pvp':'pve';
 }
+// Valores de las nueve piedras centrales mostradas por el clan en Undead.
+const piedrasCentrales=[
+    [
+        ['atk_01','All ATK +10 %','Mejora ATK y MATK. Es la opción estable para golpes, curas y barreras que escalan con esos atributos.'],
+        ['atk_02','CRIT DMG +12 %','Solo mejora los críticos. Compárala con All ATK si haces críticos frecuentes, especialmente si ya acumulas mucho ataque.'],
+        ['atk_03','ACC +10 %','Reduce la posibilidad de que el rival bloquee tus golpes. Úsala si bloquea a menudo. La mejora de aplicación de perjuicios está sin verificar.']
+    ],[
+        ['def_01','DEF +20 %','Mitiga los golpes que tienen en cuenta la DEF. Pierde valor contra enemigos que la ignoran.'],
+        ['def_02','Endurance +10 %','Ayuda frente a PEN mientras no alcances el límite de mitigación. Compara el daño recibido contra el rival concreto.'],
+        ['def_03','DMG RES +10 %','Favorece el bloqueo frente a la ACC rival. Puede ayudar a activar Adventure 3/3. El daño evitado depende de si bloqueas.']
+    ],[
+        ['asi_01','SPD +3','Suma tres puntos de velocidad. Úsala si adelanta un turno importante sin romper el orden del equipo.'],
+        ['asi_02','CRIT RES +15 %','Reduce la probabilidad de recibir críticos. Compensa frente a ráfagas críticas si el rival deja de hacer críticos con frecuencia.'],
+        ['asi_03','Max HP +15 %','Aumenta la vida máxima. También mejora las barreras que escalan con HP y la cura de Hope 3/3.']
+    ]
+];
+function tarjetaPiedra(p,razon){
+    const [archivo,valor,efecto]=p;
+    return '<button type="button" class="piedra"'+ayudaGuia(valor,efecto+' Ocupa la ranura central de esta rama.')+'>'+iconoGuia(archivo+'.webp')+'<span><b>Piedra · '+valor+'</b><br>'+esc(razon)+'</span></button>';
+}
+function listaPiedras(rama,excepto){
+    return piedrasCentrales[rama].filter((_,i)=>i!==excepto).map(([archivo,valor,efecto])=>'<div class="otra-piedra">'+iconoGuia(archivo+'.webp')+'<div><b>'+valor+'</b><br>'+efecto+'</div></div>').join('');
+}
 function piedrasPerfil(m,contexto){
     const arena=contexto==='arena',golpe=m.rol==='Atacante',cura=m.rol==='Sanador';
-    const barrera=['120601','100201'].includes(m.id),vida=m.id==='134101';
-    const stat=prioridadesTalento[m.id][0].toUpperCase();
+    const barrera=['120601','100201'].includes(m.id),vida=m.id==='134101',mars=m.id==='123401';
     const velocidad=!['100101','103101','105101','109201'].includes(m.id)&&!vida&&!cura&&(arena||['Apoyo','Debilitador'].includes(m.rol));
-    return [
-        [stat,cura||barrera?'Comprueba que aumente MATK para reforzar la '+(cura?'cura.':'barrera.'):golpe?(['100501','105001','105201'].includes(m.id)?'Compara CRIT DMG si ya haces críticos con frecuencia.':'Prioriza daño estable. Prueba crítico si mejora tu daño medio.'):'Baja prioridad. Solo mejora tus golpes.'],
-        ['DEF',contexto==='jefe'?'Para aguantar golpes del jefe. Pierde valor si ignora DEF.':arena?'Para resistir la apertura. Valora DMG RES si puedes bloquear con frecuencia.':'Para reducir el desgaste entre oleadas.'],
-        velocidad?['SPD','Para actuar antes '+(golpe?'del rival.':'y preparar el turno del atacante.')+' Si ya lo consigues, usa HP.']:['HP',vida?'También refuerza la barrera de Baro.':cura?'Para sobrevivir hasta la cura. Usa SPD si necesitas proteger antes.':'Para sobrevivir. Cambia a SPD si necesitas adelantar un turno.']
-    ].map(([s,t])=>piedraGuia(s,t));
+    const ataque=cura?'Refuerza las curas que escalan con MATK.':barrera?'Aumenta el MATK que determina la barrera.':golpe?(['100501','105001','105201'].includes(m.id)?'Daño estable. Compara CRIT DMG en tus turnos con alta probabilidad de crítico.':'Potencia los golpes aunque no sean críticos.'):'Prioridad baja si tu función principal es proteger o controlar.';
+    const defensa=mars?'Para aguantar la Provocación. Prueba DMG RES si usas Adventure y consigues más bloqueos.':contexto==='jefe'?'Para resistir al jefe si sus golpes se reducen con DEF.':arena?'Para sobrevivir a la apertura sin depender del bloqueo.':'Para reducir el desgaste entre oleadas.';
+    const apoyo=velocidad?(golpe?'Para atacar a tiempo. Si el orden no cambia, usa Max HP.':mars?'Para controlar antes. Si ya llegas a tiempo, usa Max HP.':'Para preparar el turno del atacante. Si ya lo haces, usa Max HP.'):vida?'Refuerza también la barrera de Baro.':cura?'Mejora la supervivencia y la cura de Hope (Esperanza) 3/3. Prueba SPD si llegas tarde.':'Para sobrevivir. Prueba SPD si permite adelantar un turno decisivo.';
+    return [[0,ataque],[0,defensa],[velocidad?0:2,apoyo]].map(([indice,razon],rama)=>
+        tarjetaPiedra(piedrasCentrales[rama][indice],razon)+'<details class="otras-piedras"><summary>Ver las otras dos piedras</summary>'+listaPiedras(rama,indice)+'</details>');
 }
 function talentosPerfil(m,mode){
     const guia='https://www.hideoutgacha.com/games/black-clover-m/';
@@ -101,7 +123,7 @@ function talentosPerfil(m,mode){
             120901:'Si Valtos cae antes de apoyar al equipo y ves Increased Max HP en su árbol, los HP adicionales son una primera inversión defensiva. Falta confirmar qué habilidad conviene acelerar.'
         };
         return sectionTitle('Talentos')+'<p><strong>Sin verificar para '+esc(name(m))+' '+esc(m.rareza)+'.</strong> El catálogo de Undead carece de un árbol identificable para esta variante.</p>'+
-            '<p>'+esc(condicional[m.id]||'Comprueba los talentos disponibles en su ficha del juego.')+'</p><p>En Arena y PvE, reserva las piedras y las semillas hasta confirmar el efecto en el juego.</p>'+
+            '<details><summary>Consultar las nueve piedras sin recomendación de variante</summary>'+['Ataque','Defensa','Apoyo'].map((n,i)=>'<h3>'+n+'</h3>'+listaPiedras(i)).join('')+'</details><p>'+esc(condicional[m.id]||'Comprueba los talentos disponibles en su ficha del juego.')+'</p><p>En Arena y PvE, reserva las piedras y las semillas hasta confirmar el efecto en el juego.</p>'+
             source(guia+'mages','Catálogo de Undead')+' · '+source(m.fuente_rol,'Evidencia de la variante');
     }
     const opciones=[['arena','Arena'],['pve','Historia y oleadas'],['jefe','Jefes PvE']];
@@ -112,13 +134,13 @@ function talentosPerfil(m,mode){
         contexto==='arena'?(primero==='hp'?'Conserva HP para reforzar la barrera frente al primer ataque.':'La resistencia al crítico protege frente a rivales que abren con golpes críticos.'):
         'Los HP adicionales ayudan a llegar a la siguiente oleada. Si el tramo difícil es el jefe final, consulta el ajuste para jefes.';
     const piedras=piedrasPerfil(m,contexto);
-    const bloques=ramas.map((par,i)=>'<section><h3>'+['Ataque','Defensa','Apoyo'][i]+'</h3>'+piedras[i]+'<dl>'+par.map(k=>'<dt>'+nombreTalento(k)+'</dt><dd>'+esc(talentosClan[k][2])+'</dd>').join('')+'</dl></section>').join('');
+    const bloques=ramas.map((par,i)=>'<section><h3>'+['Ataque','Defensa','Apoyo'][i]+'</h3>'+piedras[i]+'<div class="rotulo-nodos">Nodos activos</div><dl>'+par.map(k=>'<dt>'+nombreTalento(k)+'</dt><dd>'+esc(talentosClan[k][2])+'</dd>').join('')+'</dl></section>').join('');
     return '<div class="sectiontitle"><h2>Talentos recomendados</h2>'+select('talentos','Combate',opciones,contexto)+'</div>'+
         '<p class="talento-prioridad">Activa primero '+nombreTalento(primero)+'. '+esc(motivo)+'</p><div class="talento-ramas">'+bloques+'</div>'+
         '<p><b>'+esc(opciones.find(([id])=>id===contexto)[1])+'</b> · '+explicacion+'</p>'+
         (m.rol==='Sanador'?'<p>Para curar, invierte primero en MATK y después en defensa o apoyo. El segundo talento de ataque solo interesa para los golpes que infligen daño.</p>':'')+
         (m.id==='123601'?'<p>Si An Insight into Hardships te impide usar la habilidad 2, cambia su reducción de recarga por Swiftness cuando empieces turnos con menos de 2 SP.</p>':'')+
-        '<details><summary>Cómo elegir, conseguir y mejorar piedras</summary><p>La ficha indica el efecto que buscar. Comprueba el texto de tu piedra y la posición de los nodos antes de invertir. Si los dos nodos son incompatibles, conserva el que más uses.</p><p>Ataque · Attack, Destruction o Aim. Defensa · Defense, Endurance o Reversal. Apoyo · Speed, Resistance o Life. Entre +1.500 DEF y +20 DMG RES, empezaría con DEF frente a golpes normales. DMG RES favorece el bloqueo y no equivale a un porcentaje fijo de reducción.</p><p>Busca piedras normales desde el piso 7, raras desde el 14 y legendarias en el 15. Cinco normales del mismo tipo y 30.000 Yul dan una rara. Cinco raras y 50.000 Yul dan una legendaria. Reserva las brillantes para cuando te interese recolocar nodos.</p>'+source(guia+'database/items','Piedras')+' · '+source(guia+'stage-guide','Pisos')+' · '+source(guia+'hideout-guide','Combinación')+'</details>'+
+        '<details><summary>Cómo elegir, conseguir y mejorar piedras</summary><p>Elige una piedra central por rama. Los nueve valores corresponden a las piedras de las capturas de Undead aportadas por el clan. Comprueba el valor si tienes otra calidad. Los dos nodos activos se eligen aparte.</p><p>Las recomendaciones suponen que desconoces las estadísticas del rival. Para decidir entre All ATK y CRIT DMG, compara el daño medio con el mismo enemigo y los mismos beneficios. Para SPD, comprueba si esos tres puntos cambian el orden de actuación.</p><p>Busca piedras normales desde el piso 7, raras desde el 14 y legendarias en el 15. Cinco normales del mismo tipo y 30.000 Yul dan una rara. Cinco raras y 50.000 Yul dan una legendaria. Reserva las brillantes para cuando te interese recolocar nodos.</p>'+source(guia+'database/items','Piedras')+' · '+source(guia+'stage-guide','Pisos')+' · '+source(guia+'hideout-guide','Combinación')+'</details>'+
         '<details><summary>Desbloqueo y criterio de la guía</summary><p>El árbol se abre al llegar a UR. Puedes activar dos talentos por rama. Desbloquear los seis de una rama abre su ranura de piedra tallada.</p><p>Los efectos proceden de la ficha de esta variante. La selección por combate es una recomendación editorial basada en su kit. '+source(guia+'damage-calculator','Límite de talentos activos')+'</p></details>'+
         '<p class="caption">Revisión del 7 dic 2026 · '+source(m.ficha.fuente+'#talents','Árbol de esta variante en Hideout')+'</p>';
 }

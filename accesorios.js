@@ -34,16 +34,6 @@ function ayudaGuia(titulo,efecto){
 function iconoGuia(archivo){
     return '<img class="icono-guia" src="assets/guias/'+archivo+'" width="44" height="44" alt="">';
 }
-function piedraGuia(stat,razon){
-    const [archivo,familia,efecto]=({
-        DEF:['def_01','Defense','Aumenta la defensa. Su utilidad baja si el rival ignora DEF.'],
-        HP:['asi_03','Life','Aumenta los HP máximos y ayuda a sobrevivir hasta el siguiente turno.'],
-        SPD:['asi_01','Speed','Aumenta la velocidad. Comprueba el orden de actuación del equipo.'],
-        ATK:['atk_01','Attack','Busca ataque físico para habilidades que escalan con ATK.'],
-        MATK:['atk_01','Attack','Icono de la familia de ataque. Equipa la piedra solo si su descripción incluye ataque mágico.']
-    })[stat];
-    return '<button type="button" class="piedra"'+ayudaGuia(familia+' · '+stat,efecto+' El valor depende de la piedra. Se coloca en la ranura central de la rama y no tiene bono de conjunto.')+'>'+iconoGuia(archivo+'.webp')+'<span><b>Piedra · '+stat+'</b><br>'+esc(razon)+'</span></button>';
-}
 function familiaJoya(n){return '<span data-talento-es="'+n+'">'+inglesJoya[n]+'</span>';}
 
 // Excepciones y condiciones de uso ligadas al kit de cada variante.
