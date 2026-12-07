@@ -245,10 +245,10 @@ function progresionEquipo(b){
         '<p>'+textoConSets(b.final.uso)+'</p>'+
         '<small>Referencias de la guía inicial · '+source(b.fuente_build,'Hideout Gacha')+(b.paginas_pdf.length?' · Arise, p. '+b.paginas_pdf.join(', '):'')+'. La lámina histórica muestra la versión inicial de seis piezas.</small></details>';
 }
-function buildView(b){
-    if(!b)return '<div class="notice"><strong>Build pendiente</strong><p>La colección cubre las variantes con tier A o S en algún modo. Consulta la pestaña «Tier e inversión» para ver cómo se ha valorado este personaje.</p></div>';
+function buildView(b,m,mode){
     const q=splitRoute().q;
-    const enfoque=['pvp','pve'].includes(q.get('enfoque'))?q.get('enfoque'):q.get('modo')?.startsWith('arena-')?'pvp':'pve';
+    const enfoque=enfoqueFicha(mode);
+    if(!b)return sectionTitle('Equipamiento',select('enfoque','Build para',[['pvp','PvP · Arena'],['pve','PvE']],enfoque))+accesoriosPerfil(m,enfoque)+'<p>El tablero de equipo de esta variante sigue pendiente.</p>';
     const variante=buildDeModo(b,enfoque,q.get('etapa')),ajuste=b.ajustes[enfoque==='pvp'?'Arena':'PvE'];
     const control='<div class="build-controls">'+select('enfoque','Build para',[['pvp','PvP · Arena'],['pve','PvE']],enfoque)+selectorEtapa(variante)+'</div>';
     return '<section>'+sectionTitle('Tablero de '+variante.piezas.length+' piezas',control)+
@@ -270,7 +270,7 @@ function character(m,mode,vista){
     const equipos='<section id="bloque-equipos">'+sectionTitle('Equipos de '+esc(m.nombre.split(' ')[0]))+(withTeam.length?'<div class="teamlinks">'+withTeam.map(t=>'<a href="'+modeLink('equipos',t.modo)+'"><strong>'+esc(t.nombre)+'</strong><span>'+ (t.sustitutos.includes(m.id)?'Sustituto':'Titular')+' →</span></a>').join('')+'</div>':'<p>Sin formación recomendada en esta edición.</p>')+'</section>';
     const origen='<details><summary>Obtención y fuentes</summary><p>'+esc(m.obtencion)+'</p><p>'+esc(m.evidencia_rol)+'</p>'+source(m.fuente_rol,'Evidencia de rol')+' '+source(m.fuente_obtencion,'Obtención')+' '+source(r['Fuente kit'],'Kit de referencia')+(m.kit_catalogo?' <a href="catalogo.html#'+esc(m.kit_catalogo.split('#')[1])+'">Catálogo de habilidades →</a>':'')+'</details>';
     const paneles=[
-        ['build','Equipamiento',buildView(b)],['calculos','Cálculos',panelCalculos(m,b,vista)],['kit','Habilidades',habilidades(m,r)],['cartas','Cartas',cartas(m,r,b,splitRoute().q.get('carta'))],
+        ['build','Equipamiento',buildView(b,m,mode)],['calculos','Cálculos',panelCalculos(m,b,vista)],['kit','Habilidades',habilidades(m,r)],['cartas','Cartas',cartas(m,r,b,splitRoute().q.get('carta'))],
         ['talentos','Talentos',talentosPerfil(m,mode)],['stats','Estadísticas',estadisticas(m)],['progreso','Progresión',progresionPerfil(m)],
         ['inversion','Tier e inversión',inversion+origen],['equipos','Equipos ('+withTeam.length+')',equipos]
     ];

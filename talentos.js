@@ -56,7 +56,7 @@ const prioridadesTalento = {
     134101:['atk','hp','La barrera de Baro se calcula a partir de sus HP máximos. Invertir en HP mejora su protección desde el primer uso.'],
     134201:['matk','recarga','La habilidad 2 de Neige puede incapacitar. Recuperarla antes permite volver a preparar el objetivo para el atacante.'],
     100102:['atk','atk','El ataque adicional de Asta Academy usa ATK. Con un beneficio activo puedes aprovecharlo desde su primer ataque.'],
-    100502:['atk','sp','La especial de Yami Academy retira SP y aplica Silencio total. Recuperar SP cuando está casi vacío ayuda a repetir ese control.'],
+    100502:['atk','recarga','Acortar la recarga de la habilidad 2 permite repetir antes la retirada de beneficios y recuperar SP.'],
     103202:['matk','matk','Flower Garden cura al grupo en proporción al MATK de Mimosa. Más MATK mejora cada cura, también en Arena.'],
     100501:['atk','atk','Yami capitán puede aplicar Sangrado y su habilidad 2 golpea más fuerte al objetivo que lo sufre. ATK favorece el golpe directo.'],
     109201:['atk','def','Sol puede provocar y reducir el ATK con la habilidad 2. La DEF le ayuda a resistir el siguiente ataque.']
@@ -69,14 +69,29 @@ function nombreTalento(key){
 function seleccionTalentos(m,contexto){
     const [stat,primero,motivo]=prioridadesTalento[m.id];
     const ofensivo=m.rol==='Atacante', jefe=contexto==='jefe', arena=contexto==='arena';
-    const golpe=primero==='crit'?'crit':'dano';
+    const golpe=primero==='crit'||m.id==='100501'?'crit':'dano';
     const ataque=[stat,jefe && ofensivo?'jefe':golpe];
-    const defensa=['def',primero==='hp'?'hp':jefe?'guardia':arena?'rescrit':'hp'];
-    const apoyo=primero==='sp'?['sp','recarga']:ofensivo && primero!=='recarga'?['pen','res']:['recarga','res'];
+    const defensa=['def',primero==='hp'?'hp':jefe&&m.rol==='Defensor'?'guardia':arena?'rescrit':'hp'];
+    const apoyo=['100501','100502'].includes(m.id)?['pen','recarga']:primero==='sp'?['sp','recarga']:ofensivo && primero!=='recarga'?['pen','res']:['recarga','res'];
     if(jefe && ofensivo && primero===golpe)return {primero:'jefe',motivo:'El bono se activa en cada golpe directo contra el jefe y se aprovecha desde el primer turno.',ramas:[ataque,defensa,apoyo]};
     return {primero,motivo,ramas:[ataque,defensa,apoyo]};
 }
 const modosDeTalento={arena:'arena-ataque',pve:'historia',jefe:'jefes-historia'};
+function enfoqueFicha(mode){
+    const valor=splitRoute().q.get('enfoque');
+    return ['pvp','pve'].includes(valor)?valor:mode.id.startsWith('arena-')?'pvp':'pve';
+}
+function piedrasPerfil(m,contexto){
+    const arena=contexto==='arena',golpe=m.rol==='Atacante',cura=m.rol==='Sanador';
+    const barrera=['120601','100201'].includes(m.id),vida=m.id==='134101';
+    const stat=prioridadesTalento[m.id][0].toUpperCase();
+    const velocidad=!['100101','103101','105101','109201'].includes(m.id)&&!vida&&!cura&&(arena||['Apoyo','Debilitador'].includes(m.rol));
+    return [
+        [stat,cura||barrera?'Comprueba que aumente MATK para reforzar la '+(cura?'cura.':'barrera.'):golpe?(['100501','105001','105201'].includes(m.id)?'Compara CRIT DMG si ya haces críticos con frecuencia.':'Prioriza daño estable. Prueba crítico si mejora tu daño medio.'):'Baja prioridad. Solo mejora tus golpes.'],
+        ['DEF',contexto==='jefe'?'Para aguantar golpes del jefe. Pierde valor si ignora DEF.':arena?'Para resistir la apertura. Valora DMG RES si puedes bloquear con frecuencia.':'Para reducir el desgaste entre oleadas.'],
+        velocidad?['SPD','Para actuar antes '+(golpe?'del rival.':'y preparar el turno del atacante.')+' Si ya lo consigues, usa HP.']:['HP',vida?'También refuerza la barrera de Baro.':cura?'Para sobrevivir hasta la cura. Usa SPD si necesitas proteger antes.':'Para sobrevivir. Cambia a SPD si necesitas adelantar un turno.']
+    ].map(([s,t])=>'<div class="piedra">'+selloGuia('Piedra')+'<div><b>Piedra · '+s+'</b><br>'+t+'</div></div>');
+}
 function talentosPerfil(m,mode){
     const guia='https://www.hideoutgacha.com/games/black-clover-m/';
     if(!prioridadesTalento[m.id]){
@@ -86,20 +101,24 @@ function talentosPerfil(m,mode){
             120901:'Si Valtos cae antes de apoyar al equipo y ves Increased Max HP en su árbol, los HP adicionales son una primera inversión defensiva. Falta confirmar qué habilidad conviene acelerar.'
         };
         return sectionTitle('Talentos')+'<p><strong>Sin verificar para '+esc(name(m))+' '+esc(m.rareza)+'.</strong> El catálogo de Undead carece de un árbol identificable para esta variante.</p>'+
-            '<p>'+esc(condicional[m.id]||'Comprueba los talentos disponibles en su ficha del juego.')+'</p><p>En Arena y PvE, guarda las semillas hasta confirmar el efecto en el juego.</p>'+
+            '<p>'+esc(condicional[m.id]||'Comprueba los talentos disponibles en su ficha del juego.')+'</p><p>En Arena y PvE, reserva las piedras y las semillas hasta confirmar el efecto en el juego.</p>'+
             source(guia+'mages','Catálogo de Undead')+' · '+source(m.fuente_rol,'Evidencia de la variante');
     }
     const opciones=[['arena','Arena'],['pve','Historia y oleadas'],['jefe','Jefes PvE']];
-    const contexto=mode.id.startsWith('arena-')?'arena':mode.id.includes('jefe')?'jefe':'pve';
+    const piedrasModo=enfoqueFicha(mode);
+    const contexto=piedrasModo==='pvp'?'arena':mode.id.includes('jefe')?'jefe':'pve';
     const {primero,motivo,ramas}=seleccionTalentos(m,contexto);
-    const explicacion=contexto==='jefe'?(m.rol==='Atacante'?'Cambia el segundo talento de ataque por el bono contra jefes si el daño a un solo objetivo decide el combate.':primero==='hp'?'Conserva HP para mantener la barrera de Baro.':'La Fortificación de la rama de defensa se activa cuando el jefe ataca a este mago.'):
+    const explicacion=contexto==='jefe'?(m.rol==='Atacante'?'Mantén el segundo talento de ataque contra jefes si el daño a un solo objetivo decide el combate.':primero==='hp'?'Conserva HP para mantener la barrera de Baro.':m.rol==='Defensor'?'La Fortificación se activa cuando el jefe ataca a este mago. Si nunca lo golpea, usa HP.':'Usa HP para aguantar el combate. Prueba Guardian si el jefe golpea a este mago con frecuencia.'):
         contexto==='arena'?(primero==='hp'?'Conserva HP para reforzar la barrera frente al primer ataque.':'La resistencia al crítico protege frente a rivales que abren con golpes críticos.'):
         'Los HP adicionales ayudan a llegar a la siguiente oleada. Si el tramo difícil es el jefe final, consulta el ajuste para jefes.';
-    const bloques=ramas.map((par,i)=>'<section><h3>'+['Ataque','Defensa','Apoyo'][i]+'</h3><dl>'+par.map(k=>'<dt>'+nombreTalento(k)+'</dt><dd>'+esc(talentosClan[k][2])+'</dd>').join('')+'</dl></section>').join('');
+    const piedras=piedrasPerfil(m,contexto);
+    const bloques=ramas.map((par,i)=>'<section><h3>'+['Ataque','Defensa','Apoyo'][i]+'</h3>'+piedras[i]+'<dl>'+par.map(k=>'<dt>'+nombreTalento(k)+'</dt><dd>'+esc(talentosClan[k][2])+'</dd>').join('')+'</dl></section>').join('');
     return '<div class="sectiontitle"><h2>Talentos recomendados</h2>'+select('talentos','Combate',opciones,contexto)+'</div>'+
         '<p class="talento-prioridad">Activa primero '+nombreTalento(primero)+'. '+esc(motivo)+'</p><div class="talento-ramas">'+bloques+'</div>'+
         '<p><b>'+esc(opciones.find(([id])=>id===contexto)[1])+'</b> · '+explicacion+'</p>'+
         (m.rol==='Sanador'?'<p>Para curar, invierte primero en MATK y después en defensa o apoyo. El segundo talento de ataque solo interesa para los golpes que infligen daño.</p>':'')+
+        (m.id==='123601'?'<p>Si An Insight into Hardships te impide usar la habilidad 2, cambia su reducción de recarga por Swiftness cuando empieces turnos con menos de 2 SP.</p>':'')+
+        '<details><summary>Cómo elegir, conseguir y mejorar piedras</summary><p>La ficha indica el efecto que buscar. Comprueba el texto de tu piedra y la posición de los nodos antes de invertir. Si los dos nodos son incompatibles, conserva el que más uses.</p><p>Ataque · Attack, Destruction o Aim. Defensa · Defense, Endurance o Reversal. Apoyo · Speed, Resistance o Life. Entre +1.500 DEF y +20 DMG RES, empezaría con DEF frente a golpes normales. DMG RES favorece el bloqueo y no equivale a un porcentaje fijo de reducción.</p><p>Busca piedras normales desde el piso 7, raras desde el 14 y legendarias en el 15. Cinco normales del mismo tipo y 30.000 Yul dan una rara. Cinco raras y 50.000 Yul dan una legendaria. Reserva las brillantes para cuando te interese recolocar nodos.</p>'+source(guia+'database/items','Piedras')+' · '+source(guia+'stage-guide','Pisos')+' · '+source(guia+'hideout-guide','Combinación')+'</details>'+
         '<details><summary>Desbloqueo y criterio de la guía</summary><p>El árbol se abre al llegar a UR. Puedes activar dos talentos por rama. Desbloquear los seis de una rama abre su ranura de piedra tallada.</p><p>Los efectos proceden de la ficha de esta variante. La selección por combate es una recomendación editorial basada en su kit. '+source(guia+'damage-calculator','Límite de talentos activos')+'</p></details>'+
-        '<p class="caption">Revisión del 3 dic 2026 · '+source(m.ficha.fuente+'#talents','Árbol de esta variante en Hideout')+'</p>';
+        '<p class="caption">Revisión del 7 dic 2026 · '+source(m.ficha.fuente+'#talents','Árbol de esta variante en Hideout')+'</p>';
 }

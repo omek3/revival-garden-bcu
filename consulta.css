@@ -501,3 +501,16 @@ input::placeholder{color:var(--dim);opacity:1}
 .duelo-par input{width:100%;min-width:0}
 @media(max-width:660px){.duelo-par .ajuste-par fieldset{grid-template-columns:repeat(2,minmax(0,1fr))}.duelo-par table,.duelo-par tbody,.duelo-par tr,.duelo-par td,.duelo-par th{display:block}.duelo-par thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.duelo-par tr{padding:6px 10px;border-bottom:1px solid var(--line)}.duelo-par :is(td,th){text-align:left;padding:4px 0;border:0}.duelo-par td:nth-child(2)::before{content:'Crítico efectivo · '}.duelo-par td:nth-child(3)::before{content:'Daño medio · '}}
 .duelo-par .par-fijo{display:inline-block}
+
+.joyas{border-top:1px solid var(--line);margin:16px 0;padding-top:14px;container-type:inline-size}
+.joyas h3{margin:0 0 12px}
+.joyas small,.joyas dt,.joyas dd span{color:var(--dim);font-size:.9rem;line-height:1.45}
+.joyas h3 small{font:400 .95rem system-ui;margin-left:.5em}
+.joyas dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 8px;gap:12px}
+.joyas dl>div,.piedra{display:flex;gap:10px;align-items:flex-start}
+.sello-guia{flex:none;color:var(--wine);margin-top:2px}
+.joyas dd{margin:0}
+.joyas dd span{display:block}
+.joyas p{margin:8px 0;line-height:1.5}
+.piedra{border-left:3px solid var(--wine);background:var(--surface);padding:12px;margin-bottom:18px;line-height:1.45}
+@container(max-width:490px){.joyas dl{grid-template-columns:1fr}.joyas dd span{display:inline;margin-left:.5em}.joyas dd span span{margin:0}}
