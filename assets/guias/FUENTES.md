@@ -2,6 +2,8 @@
 
 Las piedras proceden del [catálogo de objetos de Hideout Gacha](https://www.hideoutgacha.com/games/black-clover-m/database/items). Los archivos WebP representan las familias Attack, Defense, Speed y Life. El icono de Attack identifica la familia también cuando se busca MATK.
 
-Los PNG son ilustraciones de accesorios de Book Clover Arise ES. El primer número indica la página y el segundo identifica collar (0), anillo (1) o pendientes (2). Son referencias visuales de otra versión. No acreditan las estadísticas disponibles en Undead. Los efectos de Honor, Adventure, Grudge y Resentment se han transcrito de capturas del juego aportadas por el clan.
+Los PNG son ilustraciones de accesorios de Book Clover Arise ES. El primer número indica la página y el segundo identifica collar (0), anillo (1) o pendientes (2). Son referencias visuales de otra versión. No acreditan las estadísticas disponibles en Undead. Los diez efectos de conjunto de accesorios se han transcrito de capturas del juego aportadas por el clan.
+
+Los SVG son símbolos genéricos de ranura de la guía.
 
 Guía comunitaria by omek. Las ilustraciones pertenecen a sus respectivos titulares.

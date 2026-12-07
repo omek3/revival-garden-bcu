@@ -522,3 +522,8 @@ button.piedra{width:100%;text-align:left;font:inherit;line-height:1.45;color:inh
 [data-guia] b,.joyas [data-guia] strong{text-decoration:underline dotted;text-underline-offset:4px}
 [data-guia]:is(:focus-visible,.estado-activo){outline:2px solid var(--wine);outline-offset:3px}
 @media(max-width:720px){button.piedra{min-height:0}}
+
+.joyas .joya-elegida{color:var(--wine);font-size:1.12rem}
+.joyas .joya-elegida b{font-size:1.18em}
+.joyas small+dl{margin-top:9px}
+.joyas b[data-guia]{text-decoration:underline dotted;text-underline-offset:4px}
