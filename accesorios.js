@@ -123,23 +123,24 @@ function accesoriosPerfil(m,enfoque){
     const {primera,segunda,uso,cambio}=planJoyas(m,arena);
     const atacante=rol==='Atacante',magico=prioridadesTalento[id]?.[0]==='matk';
     const collar=rol==='Sanador'||['120601','100201'].includes(id)?'MATK %':'DEF %';
-    const statsJ=atacante?[magico?'MATK %':'ATK %','CRIT DMG','CRIT Rate']:[collar,'HP %','CRIT RES'];
-    const efectos=atacante?['Potencia el daño que escala con este ataque.','Aumenta el daño de los críticos.','Aumenta la probabilidad de crítico.']:['Conserva el atributo que sostiene tu función.','Aumenta la vida máxima.','Reduce la probabilidad de recibir críticos.'];
+    const mars=id==='123401';
+    const statsJ=mars?['ATK %','CRIT RES %','DEF %']:atacante?[magico?'MATK %':'ATK %','CRIT DMG','CRIT Rate']:[collar,'HP %','CRIT RES'];
+    const efectos=mars?['Aumenta el ataque físico de Mars.','Reduce la probabilidad de que Mars reciba un golpe crítico.','Aumenta la defensa de Mars y ayuda a resistir los golpes que atrae con Provocación.']:atacante?['Potencia el daño que escala con este ataque.','Aumenta el daño de los críticos.','Aumenta la probabilidad de crítico.']:['Conserva el atributo que sostiene tu función.','Aumenta la vida máxima.','Reduce la probabilidad de recibir críticos.'];
     const slots=['Collar','Anillo','Pendientes'].map((n,i)=>{
         const archivo=dibujosJoya[primera][i];
-        const ayuda=efectos[i]+' Objetivo orientativo. Comprueba las principales disponibles.'+(archivo?'':' Icono genérico de ranura.')+' Bono 3/3 · '+bonosJoya[primera];
+        const ayuda=efectos[i]+(mars?'':' Objetivo orientativo. Comprueba las principales disponibles.')+(archivo?'':' Icono genérico de ranura.')+' Bono 3/3 · '+bonosJoya[primera];
         return '<div tabindex="0" role="group" aria-label="'+esc(n+' · '+primera)+'"'+ayudaGuia(n+' · '+tituloFamilia(primera)+' · '+statsJ[i],ayuda)+'>'+'<span class="pieza-joya">'+iconoGuia(archivo?archivo+'.png':'ranura-'+i+'.svg')+emblemaJoya(primera)+'</span><div><dt>'+n+'</dt><dd><strong>'+statsJ[i]+'</strong></dd></div></div>';
     }).join('');
     const trio=f=>'<div class="trio-guia" tabindex="0" role="group" aria-label="'+esc(tituloFamilia(f))+'"'+ayudaGuia(tituloFamilia(f)+' · 3/3',bonosJoya[f])+'>'+dibujosJoya[f].map((k,i)=>iconoGuia(k?k+'.png':'ranura-'+i+'.svg')).join('')+'<b>'+familiaJoya(f)+' · 3/3</b></div>';
     const bono=f=>'<b tabindex="0"'+ayudaGuia(tituloFamilia(f)+' · 3/3',bonosJoya[f])+'>'+familiaJoya(f)+' · 3/3</b>';
     return '<section class="joyas" data-modo="'+enfoque+'" data-set-joya="'+primera+'">'+titulo+
         '<p class="joya-elegida">Recomendado · '+bono(primera)+'</p><p>'+bonosJoya[primera]+'</p>'+
-        '<p>'+esc(uso)+' '+esc(criterioJoya[id]||'')+'</p><small>Estadísticas objetivo si están disponibles en el set</small><dl>'+slots+'</dl>'+
+        '<p>'+esc(uso)+' '+esc(criterioJoya[id]||'')+'</p><small>'+(mars?'Estadísticas principales de Adventure':'Estadísticas objetivo si están disponibles en el set')+'</small><dl>'+slots+'</dl>'+
         '<p>Alternativa · '+bono(segunda)+' · '+esc(cambio)+'</p>'+
         '<details><summary>Comparar bonos y decidir si completar el set</summary>'+
         [primera,segunda].map(f=>trio(f)+'<p>'+bonosJoya[f]+'</p>').join('')+
         '<p>La recomendación supone piezas de calidad similar. Si el efecto rara vez se activa o pierdes una estadística decisiva, mezcla las mejores piezas. Con dos piezas no se activa el bono.</p>'+
-        (rol==='Defensor'?'<p>En Arise, el collar y el anillo de Adventure de la página 52 llevan MATK y CRIT DMG. Confirma las opciones en Undead antes de sacrificar DEF o HP.</p>':'')+
-        '<p>Bonos de las capturas de Undead del clan. Elección por modo de la guía. Dibujos de Arise o símbolos de ranura cuando falta la imagen. Las estadísticas son objetivos, pendientes de confirmar por pieza.</p>'+
+        (rol==='Defensor'&&!mars?'<p>En Arise, el collar y el anillo de Adventure de la página 52 llevan MATK y CRIT DMG. Confirma las opciones en Undead antes de sacrificar DEF o HP.</p>':'')+
+        '<p>Bonos de las capturas de Undead del clan. Elección por modo de la guía. Dibujos de Arise o símbolos de ranura cuando falta la imagen. '+(mars?'Estadísticas de Adventure indicadas por el clan para Mars.':'Las estadísticas son objetivos, pendientes de confirmar por pieza.')+'</p>'+
         source('https://www.hideoutgacha.com/games/black-clover-m/gear-guide','Accesorios y requisitos de clase')+'</details></section>';
 }

@@ -4,7 +4,7 @@ const estudios=new Map(),pendientesCalculo=new Set();
 function panelCalculos(m,b){
     if(!m.ficha?.stats)return '<p>Sin verificar. Falta el kit de esta variante y rareza. No se han usado datos de otro mago.</p>';
     const q=splitRoute().q,pvp=q.get('enfoque')?q.get('enfoque')==='pvp':q.get('modo')?.startsWith('arena-');
-    const v=b&&m.id!=='100502'&&buildDeModo(b,pvp?'pvp':'pve',q.get('etapa'));
+    const v=b&&!['100502','123401'].includes(m.id)&&buildDeModo(b,pvp?'pvp':'pve',q.get('etapa'));
     return '<div class="study" data-estudio="'+esc(m.id)+'"><p role="status">Cargando cálculos…</p></div>'+
         (v?'<details class="study-original"><summary>Comparar los tableros de la pestaña Equipamiento</summary>'+compararFinales(v)+'</details>':'');
 }

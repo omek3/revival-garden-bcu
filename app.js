@@ -249,10 +249,12 @@ function buildView(b,m,mode){
     const q=splitRoute().q;
     const enfoque=enfoqueFicha(mode);
     if(!b)return sectionTitle('Equipamiento',select('enfoque','Build para',[['pvp','PvP · Arena'],['pve','PvE']],enfoque))+accesoriosPerfil(m,enfoque)+'<p>El tablero de equipo de esta variante sigue pendiente.</p>';
-    if(b.id==='100502'){
-        const universal=buildDeModo(b,'pve','ocho');
-        return '<section>'+sectionTitle('Build universal · 8 piezas')+
-            '<div class="gear-sheet" data-build="100502" data-enfoque="pve" data-etapa="ocho">'+equipoBuild(universal,'LR',12)+'</div>'+cartaDestacada(b)+'</section>';
+    if(['100502','123401'].includes(b.id)){
+        const mars=b.id==='123401',modo=mars?enfoque:'pve',etapa=mars?'siete':'ocho';
+        const fija=buildDeModo(b,modo,etapa);
+        const control=mars?select('enfoque','Build para',[['pvp','PvP · Arena'],['pve','PvE']],modo):'';
+        return '<section>'+sectionTitle(mars?'Build de resistencia · 7 piezas':'Build universal · 8 piezas',control)+
+            '<div class="gear-sheet" data-build="'+b.id+'" data-enfoque="'+modo+'" data-etapa="'+etapa+'">'+equipoBuild(fija,'LR',12)+'</div>'+cartaDestacada(b)+'</section>';
     }
     const variante=buildDeModo(b,enfoque,q.get('etapa')),ajuste=b.ajustes[enfoque==='pvp'?'Arena':'PvE'];
     const control='<div class="build-controls">'+select('enfoque','Build para',[['pvp','PvP · Arena'],['pve','PvE']],enfoque)+selectorEtapa(variante)+'</div>';
